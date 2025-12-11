@@ -2,14 +2,14 @@
   "version": 2,
   "builds": [
     {
-      "src": "app_chainlit.py",
+      "src": "vercel_app.py",
       "use": "@vercel/python"
     }
   ],
   "routes": [
     {
       "src": "/(.*)",
-      "dest": "app_chainlit.py"
+      "dest": "vercel_app.py"
     }
   ]
 }
