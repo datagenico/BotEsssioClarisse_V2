@@ -7,61 +7,103 @@
     <link rel="stylesheet" href="profile-selection.css">
 </head>
 <body>
-    <div class="profile-selection-container">
-        <h1 class="profile-selection-title">Escoge tu bot de preferencia</h1>
-        
+    <div class="profile-selection-container scrollable-container">
+        <header class="hero-section">
+            <h1 class="brand-title">Portal de Esencias by Esssentia™</h1>
+            <p class="brand-subtitle">El primer portal donde tu marca personal se ve… y se siente.</p>
+            
+            <div class="welcome-block">
+                <p>Bienvenid@ al espacio donde la claridad deja huella y el branding vuelve a tener alma.</p>
+                <p>Aquí no veniste a buscar fórmulas: veniste a descubrir tu verdad.</p>
+            </div>
+
+            <div class="question-block">
+                <p class="main-question">¿Cómo prefieres ver el reflejo de tu marca?</p>
+                <p class="sub-question">¿Con brutal honestidad, o con empatía elegante? Ambos caminos llevan a tu verdad.</p>
+            </div>
+        </header>
+
         <div class="profile-cards-container">
-            <!-- Háblame al Chile -->
+            <!-- Esssio -->
             <div class="profile-card" onclick="selectProfile('esssio')">
                 <div class="profile-card-inner">
                     <div class="profile-card-icon chile">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
                             <path d="M110 50 L70 100 L90 100 L80 150 L120 100 L100 100 L110 50 Z" 
-                                  fill="white" 
-                                  stroke="rgba(255,255,255,0.3)" 
-                                  stroke-width="2"
-                                  stroke-linejoin="round"/>
+                                  fill="white" stroke="rgba(255,255,255,0.3)" stroke-width="2" stroke-linejoin="round"/>
                         </svg>
                     </div>
                     <div class="profile-card-content">
-                        <div class="profile-card-title">Háblame al Chile</div>
-                        <div class="profile-card-subtitle">Esssio</div>
-                        <div class="profile-card-description">
-                            Respuestas ultrarrápidas y precisas. Sin rodeos, directo al punto.
+                        <div class="profile-name">Esssio</div>
+                        <div class="profile-traits">Sarcástico. Directo. Juguetón.</div>
+                        <div class="profile-description">
+                            Aquí no hay filtros, ni rodeos. Prepárate para escuchar lo que necesitas, aunque duela un poquito. Porque, a veces, la claridad arde antes de iluminar.
                         </div>
+                        <button class="profile-cta-btn primary">DIME LAS COSAS AL CHILE</button>
+                        <div class="profile-mini-text">No te ofendas, pero tu marca lo necesita.</div>
                     </div>
                 </div>
             </div>
 
-            <!-- Háblame Bonito -->
+            <!-- Clarissse -->
             <div class="profile-card" onclick="selectProfile('clarissse')">
                 <div class="profile-card-inner">
                     <div class="profile-card-icon bonito">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
                             <path d="M100 140 C100 140, 60 110, 60 85 C60 70, 70 60, 85 60 C95 60, 100 70, 100 70 C100 70, 105 60, 115 60 C130 60, 140 70, 140 85 C140 110, 100 140, 100 140 Z" 
-                                  fill="white" 
-                                  stroke="rgba(255,255,255,0.3)" 
-                                  stroke-width="2"
-                                  stroke-linejoin="round"/>
+                                  fill="white" stroke="rgba(255,255,255,0.3)" stroke-width="2" stroke-linejoin="round"/>
                         </svg>
                     </div>
                     <div class="profile-card-content">
-                        <div class="profile-card-title">Háblame Bonito</div>
-                        <div class="profile-card-subtitle">Clarissse</div>
-                        <div class="profile-card-description">
-                            Experiencia cálida y personalizada. Respuestas detalladas con empatía.
+                        <div class="profile-name">Clarissse</div>
+                        <div class="profile-traits">Refinada. Empática. Impecable.</div>
+                        <div class="profile-description">
+                            Si prefieres una mirada cálida, elegante y empática, aquí vas a encontrar guía y claridad sin perder el toque humano. Tu esencia, pulida y celebrada.
                         </div>
+                        <button class="profile-cta-btn secondary">TRÁTAME BONITO</button>
+                        <div class="profile-mini-text">Te lo prometo: aquí nadie te va a regañar… sólo inspirar.</div>
                     </div>
                 </div>
             </div>
         </div>
+
+        <section class="info-section">
+            <div class="info-block">
+                <h3>¿Qué te espera en este portal?</h3>
+                <ul>
+                    <li><strong>Un diagnóstico 100% personalizado.</strong> Nada de tests genéricos: aquí la experiencia se adapta a tu energía y tu mood. La claridad es real, y el autodescubrimiento es inevitable.</li>
+                    <li><strong>Cada respuesta te revela algo de ti y de tu marca.</strong> Algunas verdades pican, otras acarician, todas te transforman.</li>
+                    <li><strong>Saber exactamente dónde estás y cómo puedes crecer.</strong> Porque lo invisible importa, pero también merece ser visto.</li>
+                </ul>
+            </div>
+
+            <div class="info-block">
+                <h3>¿Por qué dos guías?</h3>
+                <p>Sabemos que la claridad tiene más de una forma:</p>
+                <ul>
+                    <li>Hay quien necesita un “wake up call” sin anestesia.</li>
+                    <li>Hay quien florece con inspiración y comprensión profunda.</li>
+                </ul>
+                <p class="highlight-text">Por eso, tú eliges cómo vivir el viaje.</p>
+            </div>
+
+            <div class="final-call">
+                <h3>¿Listo para conocerte de verdad?</h3>
+                <p>Elige tu guía, respira hondo y prepárate.<br>Aquí la claridad no se grita… se revela.</p>
+            </div>
+        </section>
+
+        <footer class="main-footer">
+            <p class="footer-quote">“Tu marca es única. Tu camino a la claridad también.”</p>
+            <p class="footer-credit">2025 © Powered by Esssentia – Forjando marcas con sentido.</p>
+        </footer>
     </div>
 
     <script>
         function selectProfile(profileName) {
             // Redirect to Chainlit with profile selection
-            // Chainlit will be running on port 8000 (default)
-            window.location.href = 'http://localhost:8000/?chat_profile=' + profileName;
+            // Now redirected to /chat mount point
+            window.location.href = '/chat?chat_profile=' + profileName;
         }
     </script>
 </body>
