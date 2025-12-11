@@ -1,46 +1,59 @@
 import os
 import shutil
-from fastapi import FastAPI
-from chainlit.utils import mount_chainlit
+import sys
 
-# --- VERCEL DEPLOYMENT FIX ---
-# Chainlit necesita acceso de escritura a la carpeta .chainlit y public.
-# En Vercel (entorno de solo lectura), copiamos todo a /tmp y trabajamos desde allí.
+# --- VERCEL CONFIGURATION (MUST BE FIRST) ---
+# Esta lógica debe ejecutarse ANTES de importar chainlit
 if os.environ.get("VERCEL"):
-    print("🚀 Detected Vercel environment. Configurando workspace en /tmp...")
+    print("🚀 Detected Vercel environment. Setting up /tmp workspace...")
+    
+    # Directorio actual (donde Vercel coloca los archivos, solo lectura)
     ROOT_DIR = os.getcwd()
+    # Directorio de trabajo temporal (escritura permitida)
     TMP_DIR = "/tmp/chainlit_app"
     
-    # Limpiar ejecución previa si existe
+    # Limpiamos el directorio temporal si ya existe para evitar conflictos
     if os.path.exists(TMP_DIR):
         shutil.rmtree(TMP_DIR)
     os.makedirs(TMP_DIR)
     
-    # Copiar carpetas esenciales de configuración y estáticos
-    dirs_to_copy = [".chainlit", "public"]
-    for dir_name in dirs_to_copy:
-        src = os.path.join(ROOT_DIR, dir_name)
-        dst = os.path.join(TMP_DIR, dir_name)
+    # Lista de archivos y carpetas que tu app necesita
+    # Ajusta esta lista si tienes otros archivos importantes
+    files_to_copy = [
+        ".chainlit",       # Configuración de Chainlit
+        "public",          # Iconos y assets
+        "app_chainlit.py", # Tu código principal
+        ".env",            # Variables de entorno
+        "chainlit.md"      # Si tienes un readme de chainlit
+    ]
+    
+    for item in files_to_copy:
+        src = os.path.join(ROOT_DIR, item)
+        dst = os.path.join(TMP_DIR, item)
         if os.path.exists(src):
-            shutil.copytree(src, dst)
-            print(f"✅ Copied {dir_name} to {dst}")
+            if os.path.isdir(src):
+                shutil.copytree(src, dst)
+            else:
+                shutil.copy2(src, dst)
+            print(f"✅ Copied {item} to {dst}")
     
-    # Copiar el script de la aplicación para que esté disponible en el nuevo CWD
-    # Esto es CRUCIAL para que mount_chainlit encuentre el target en el mismo directorio
-    shutil.copy2(os.path.join(ROOT_DIR, "app_chainlit.py"), os.path.join(TMP_DIR, "app_chainlit.py"))
-    
-    # Copiar .env si existe
-    if os.path.exists(".env"):
-        shutil.copy2(".env", os.path.join(TMP_DIR, ".env"))
-
-    # Cambiar el directorio de trabajo a /tmp
+    # Cambiamos el directorio de trabajo a /tmp
     os.chdir(TMP_DIR)
-    print(f"📂 Changed CWD to: {os.getcwd()}")
+    sys.path.insert(0, TMP_DIR) # Aseguramos que Python encuentre los módulos aquí
+    print(f"📂 CWD changed to: {os.getcwd()}")
 
-# --- INICIALIZACIÓN DE LA APP ---
+# --- END VERCEL CONFIG ---
+
+# AHORA sí es seguro importar Chainlit y FastAPI
+from fastapi import FastAPI
+from chainlit.utils import mount_chainlit
 
 app = FastAPI()
 
-# Montamos la aplicación Chainlit en la raíz
-# 'target' es el nombre de tu archivo original con la lógica del chat
+# Montamos la aplicación. 
+# Como ya cambiamos el directorio a /tmp, Chainlit encontrará 'app_chainlit.py' allí.
 mount_chainlit(app=app, target="app_chainlit.py", path="/")
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "environment": "vercel"}
