@@ -288,18 +288,19 @@ async def start():
         ).send()
     
     
-    # Get selected chat profile
-    chat_profile = cl.user_session.get("chat_profile")
-    
-    # Fallback: Check query params if chainlit didn't set it (edge case)
-    if not chat_profile:
-        params = cl.user_session.get("query_params")
-        if params:
-             chat_profile = params.get("chat_profile")
+    # Logic fix: Priority to query params to allow deep linking / redirection override
+    params = cl.user_session.get("query_params")
+    if params and params.get("chat_profile"):
+         chat_profile = params.get("chat_profile")
+         # Update session to match
+         cl.user_session.set("chat_profile", chat_profile)
+    else:
+         # Fallback to stored session if no param provided
+         chat_profile = cl.user_session.get("chat_profile")
 
-    
     # Debug: log the profile
-    print(f"DEBUG: Selected profile: {chat_profile}")
+    print(f"DEBUG: Params: {params}")
+    print(f"DEBUG: Final Selected profile: {chat_profile}")
     
     # Create a new OpenAI thread
     try:
