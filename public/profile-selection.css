@@ -208,6 +208,10 @@ body {
     width: 260px; /* Smaller width */
     cursor: pointer;
     transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    /* Anchor tag reset */
+    text-decoration: none;
+    color: inherit;
+    display: block; /* Ensure it behaves like a block */
 }
 
 .profile-card:hover {
