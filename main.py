@@ -19,6 +19,27 @@ async def read_root():
 # Note: target is the filename of your chainlit app without .py
 mount_chainlit(app=app, target="app_chainlit.py", path="/chat")
 
+from fastapi.responses import RedirectResponse
+import time
+
+@app.get("/switch-profile/{profile_name}")
+async def switch_profile(profile_name: str):
+    """
+    Endpoint intermedio para limpiar cookies y redirigir.
+    Esto garantiza que Chainlit olvide la sesión anterior.
+    """
+    # Timestamp para romper caché
+    ts = int(time.time())
+    
+    # Redirigir al chat con el perfil seleccionado
+    response = RedirectResponse(url=f"/chat?profile={profile_name}&t={ts}")
+    
+    # Destruir la cookie de sesión de Chainlit
+    response.delete_cookie(key="chainlit-session", path="/chat")
+    response.delete_cookie(key="chainlit-session", path="/")
+    
+    return response
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000)

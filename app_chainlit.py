@@ -170,10 +170,15 @@ async def process_message_chainlit(thread_id: str, user_message: str) -> Optiona
             content=user_message
         )
         
+        # Retrieve the correct Assistant ID for this session
+        current_assistant_id = cl.user_session.get("current_assistant_id")
+        if not current_assistant_id:
+             current_assistant_id = ASSISTANT_ID # Fallback
+             
         # Create and run
         run = client.beta.threads.runs.create(
             thread_id=thread_id,
-            assistant_id=ASSISTANT_ID
+            assistant_id=current_assistant_id
         )
         
         # Wait for completion or action required
@@ -276,11 +281,28 @@ async def start():
         ).send()
          return
 
-    if not ASSISTANT_ID:
+    # Select specific Assistant ID based on model choice
+    selected_assistant_id = None
+    
+    if chat_profile == "esssio":
+        selected_assistant_id = os.getenv("ASSISTANT_ID_ESSSIO")
+    elif chat_profile == "clarissse":
+        selected_assistant_id = os.getenv("ASSISTANT_ID_CLARISSSE")
+        
+    # Fallback to default if specific ID is missing
+    if not selected_assistant_id:
+        print(f"DEBUG: No specific ID for {chat_profile}, using default.")
+        selected_assistant_id = os.getenv("ASSISTANT_ID")
+
+    if not selected_assistant_id:
         await cl.Message(
-            content="🚨 **Error Crítico**: ASSISTANT_ID no está configurado."
+            content="🚨 **Error Crítico**: No se encontró un ID de Asistente válido para este modelo."
         ).send()
         return
+        
+    # Store the selected ID for this session
+    cl.user_session.set("current_assistant_id", selected_assistant_id)
+    print(f"DEBUG: Using Assistant ID: {selected_assistant_id} for profile {chat_profile}")
     
     if not MAKE_WEBHOOK_URL:
         await cl.Message(
