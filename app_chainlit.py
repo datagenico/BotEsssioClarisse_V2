@@ -13,6 +13,7 @@ from dotenv import load_dotenv
 from openai import OpenAI
 import aiohttp
 import shutil
+import chainlit as cl
 
 
 # Load environment variables
