@@ -25,7 +25,7 @@
 
         <div class="profile-cards-container">
             <!-- Esssio -->
-            <div class="profile-card" onclick="selectProfile('esssio')">
+            <a href="/chat?chat_profile=esssio" class="profile-card">
                 <div class="profile-card-inner">
                     <div class="profile-card-icon chile">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
@@ -43,10 +43,10 @@
                         <div class="profile-mini-text">No te ofendas, pero tu marca lo necesita.</div>
                     </div>
                 </div>
-            </div>
+            </a>
 
             <!-- Clarissse -->
-            <div class="profile-card" onclick="selectProfile('clarissse')">
+            <a href="/chat?chat_profile=clarissse" class="profile-card">
                 <div class="profile-card-inner">
                     <div class="profile-card-icon bonito">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
@@ -64,7 +64,7 @@
                         <div class="profile-mini-text">Te lo prometo: aquí nadie te va a regañar… sólo inspirar.</div>
                     </div>
                 </div>
-            </div>
+            </a>
         </div>
 
         <section class="info-section">
@@ -99,12 +99,6 @@
         </footer>
     </div>
 
-    <script>
-        function selectProfile(profileName) {
-            // Redirect to Chainlit with profile selection
-            // Now redirected to /chat mount point
-            window.location.href = '/chat?chat_profile=' + profileName;
-        }
-    </script>
+
 </body>
 </html>
