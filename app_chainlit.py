@@ -12,6 +12,42 @@ from typing import Optional, Dict, Any
 from dotenv import load_dotenv
 from openai import OpenAI
 import aiohttp
+import shutil
+
+# --- VERCEL DEPLOYMENT FIX ---
+# Chainlit tries to write to .files directory which fails on Vercel's read-only system.
+# We must use /tmp which is writable.
+if os.environ.get("VERCEL") or os.getcwd().startswith("/var/task"):
+    print("🚀 Detected Vercel environment. Configurando workspace en /tmp...")
+    
+    # 1. Define paths
+    ROOT_DIR = os.getcwd() # Should be /var/task
+    TMP_DIR = "/tmp/chainlit_app"
+    
+    # 2. Create temp workspace
+    if os.path.exists(TMP_DIR):
+        shutil.rmtree(TMP_DIR)
+    os.makedirs(TMP_DIR)
+    
+    # 3. Copy essential directories (config and assets)
+    dirs_to_copy = [".chainlit", "public"]
+    for dir_name in dirs_to_copy:
+        src = os.path.join(ROOT_DIR, dir_name)
+        dst = os.path.join(TMP_DIR, dir_name)
+        if os.path.exists(src):
+            shutil.copytree(src, dst)
+            print(f"✅ Copied {dir_name} to {dst}")
+    
+    # 4. Copy .env if exists (loaded by dotenv later, but good to have in CWD)
+    if os.path.exists(".env"):
+        shutil.copy2(".env", os.path.join(TMP_DIR, ".env"))
+
+    # 5. Switch to /tmp
+    os.chdir(TMP_DIR)
+    print(f"📂 Changed CWD to: {os.getcwd()}")
+
+# --- END FIX ---
+
 import chainlit as cl
 
 # Load environment variables
