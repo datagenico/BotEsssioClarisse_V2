@@ -290,6 +290,9 @@ async def start():
     
     # Logic fix: Priority to query params to allow deep linking / redirection override
     # Logic fix: Priority to custom 'profile' parameter to FORCE override
+    
+    params = cl.user_session.get("query_params")
+    
     # Debug info
     print(f"DEBUG: RAW params from session: {params}")
     
