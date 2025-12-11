@@ -21,7 +21,7 @@ function mountSideActions() {
             ${calendarIcon}
             Agendar Mini Sesión
         </a>
-        <a href="https://landing.esssentia.com/confirmation-page-226388" target="_blank" class="side-action-btn secondary">
+        <a href="https://landing.esssentia.com/primer-contacto-aitor" target="_blank" class="side-action-btn secondary">
             ${checkIcon}
             Confirmar Inscripción
         </a>
