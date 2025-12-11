@@ -289,18 +289,29 @@ async def start():
     
     
     # Logic fix: Priority to query params to allow deep linking / redirection override
-    params = cl.user_session.get("query_params")
-    if params and params.get("chat_profile"):
-         chat_profile = params.get("chat_profile")
-         # Update session to match
+    # Logic fix: Priority to custom 'profile' parameter to FORCE override
+    # Debug info
+    print(f"DEBUG: RAW params from session: {params}")
+    
+    # 1. Custom param 'profile' (Highest priority)
+    if params and params.get("profile"):
+         print(f"DEBUG: Found custom 'profile' param: {params.get('profile')}")
+         chat_profile = params.get("profile")
          cl.user_session.set("chat_profile", chat_profile)
+    
+    # 2. Standard param 'chat_profile' (Medium priority)
+    elif params and params.get("chat_profile"):
+         print(f"DEBUG: Found standard 'chat_profile' param: {params.get('chat_profile')}")
+         chat_profile = params.get("chat_profile")
+         cl.user_session.set("chat_profile", chat_profile)
+         
+    # 3. Session / Default (Lowest priority)
     else:
-         # Fallback to stored session if no param provided
          chat_profile = cl.user_session.get("chat_profile")
+         print(f"DEBUG: Using fallback session chat_profile: {chat_profile}")
 
-    # Debug: log the profile
-    print(f"DEBUG: Params: {params}")
-    print(f"DEBUG: Final Selected profile: {chat_profile}")
+    # Debug: log the final decision
+    print(f"DEBUG: FINAL Decision -> chat_profile: {chat_profile}")
     
     # Create a new OpenAI thread
     try:
