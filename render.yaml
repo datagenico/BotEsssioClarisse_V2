@@ -1,8 +1,10 @@
 services:
   - type: web
     name: webhook-mcp-backend
-    runtime: docker
-    dockerfilePath: backend/Dockerfile
+    runtime: python
+    pythonVersion: 3.11
+    buildCommand: cd backend && pip install -r requirements.txt
+    startCommand: cd backend && uvicorn main:app --host 0.0.0.0 --port 8000
     envVars:
       - key: OPENAI_API_KEY
         scope: build,runtime
@@ -20,8 +22,10 @@ services:
 
   - type: web
     name: webhook-mcp-frontend
-    runtime: docker
-    dockerfilePath: frontend/Dockerfile
+    runtime: node
+    nodeVersion: 18
+    buildCommand: cd frontend && npm install && npm run build
+    startCommand: cd frontend && npm run start
     envVars:
       - key: NEXT_PUBLIC_API_URL
         value: https://webhook-mcp-backend.onrender.com/api
