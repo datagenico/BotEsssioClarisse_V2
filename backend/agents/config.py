@@ -30,4 +30,3 @@ CLARISSSE_CONFIG = AgentConfig(
     welcome_message="Buenos días. Soy Clarissse. Trátame bonito y juntas crearemos algo hermoso. ¿En qué te puedo ayudar? 💫"
 )
 
-import os

@@ -142,7 +142,7 @@ async def process_message_chainlit(
 
 async def get_all_conversation_messages(thread_id: str) -> list:
     """
-    Obtiene todos los mensajes de una conversación.
+    Obtiene todos los mensajes de una conversación (con paginación).
     
     Args:
         thread_id: ID del thread
@@ -151,11 +151,13 @@ async def get_all_conversation_messages(thread_id: str) -> list:
         Lista de mensajes formateados
     """
     try:
-        messages = client.beta.threads.messages.list(thread_id=thread_id)
         conversation = []
         
-        # Los mensajes están en orden inverso, invertimos para cronología correcta
-        for msg in reversed(messages.data):
+        # Usar paginación para obtener todos los mensajes
+        messages_list = client.beta.threads.messages.list(thread_id=thread_id, limit=100)
+        
+        # Procesar primer batch
+        for msg in reversed(messages_list.data):
             role = msg.role
             if msg.content and len(msg.content) > 0:
                 text_obj = msg.content[0].text
@@ -165,6 +167,27 @@ async def get_all_conversation_messages(thread_id: str) -> list:
                     'content': content,
                     'timestamp': msg.created_at
                 })
+        
+        # Continuar con batches siguientes si existen
+        while hasattr(messages_list, 'has_more') and messages_list.has_more:
+            # Obtener siguiente página
+            messages_list = client.beta.threads.messages.list(
+                thread_id=thread_id,
+                limit=100,
+                after=messages_list.data[-1].id
+            )
+            
+            # Procesar batch
+            for msg in reversed(messages_list.data):
+                role = msg.role
+                if msg.content and len(msg.content) > 0:
+                    text_obj = msg.content[0].text
+                    content = text_obj.value if hasattr(text_obj, 'value') else str(text_obj)
+                    conversation.append({
+                        'role': role,
+                        'content': content,
+                        'timestamp': msg.created_at
+                    })
         
         return conversation
     except Exception as e:

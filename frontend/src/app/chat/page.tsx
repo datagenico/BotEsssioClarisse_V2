@@ -85,7 +85,7 @@ function ChatContent() {
                 : msg
             )
           )
-          await new Promise(resolve => setTimeout(resolve, 5))
+          await new Promise(resolve => setTimeout(resolve, 1))
         }
 
         setConnected(true)
@@ -167,7 +167,7 @@ function ChatContent() {
               : msg
           )
         )
-        await new Promise(resolve => setTimeout(resolve, 15)) // 15ms entre caracteres
+        await new Promise(resolve => setTimeout(resolve, 3)) // 3ms entre caracteres
       }
     } catch (error) {
       console.error('Error al enviar mensaje:', error)
