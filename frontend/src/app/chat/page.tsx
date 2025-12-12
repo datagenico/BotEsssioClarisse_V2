@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { selectAgent, sendMessage } from '@/lib/api'
 import { useRouter } from 'next/navigation'
@@ -30,7 +30,7 @@ function validateSessionId(sessionId: string): boolean {
   return uuidRegex.test(sessionId)
 }
 
-export default function ChatPage() {
+function ChatContent() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const agentParam = searchParams.get('agent') || 'Esssio'
@@ -338,5 +338,17 @@ export default function ChatPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+export default function ChatPage() {
+  return (
+    <Suspense fallback={
+      <div className="w-full h-screen bg-gradient-to-b from-[#0D0D0D] to-[#1a1a1a] flex items-center justify-center">
+        <div className="text-[#41B3BF] text-lg">Cargando chat...</div>
+      </div>
+    }>
+      <ChatContent />
+    </Suspense>
   )
 }
