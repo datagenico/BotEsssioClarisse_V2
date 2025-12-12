@@ -9,8 +9,8 @@
 const API_BASE = typeof window !== 'undefined' 
   ? window.location.hostname === 'localhost' 
     ? 'http://localhost:8000/api'
-    : 'https://webhook-mcp-backend.onrender.com/api'
-  : 'https://webhook-mcp-backend.onrender.com/api';
+    : 'https://esssentia-backend.onrender.com/api'
+  : 'https://esssentia-backend.onrender.com/api';
 
 // Tipos
 export interface SelectAgentRequest {
