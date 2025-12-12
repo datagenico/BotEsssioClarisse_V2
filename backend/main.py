@@ -113,6 +113,13 @@ class HealthResponse(BaseModel):
     status: str
     timestamp: str
 
+class TestWebhookResponse(BaseModel):
+    """Respuesta de la prueba de webhook"""
+    status: str
+    webhook_url: str
+    payload_sent: dict
+    make_response: str
+
 # ============= IMPORT AGENTS Y SECURITY =============
 
 from agents.config import ESSSIO_CONFIG, CLARISSSE_CONFIG
@@ -183,6 +190,70 @@ async def health():
         "status": "ok",
         "timestamp": datetime.now().isoformat()
     }
+
+@app.get("/api/test-webhook", response_model=TestWebhookResponse)
+async def test_webhook():
+    """
+    Endpoint de prueba: envía datos predefinidos a Make.com webhook
+    Útil para verificar que la integración funciona correctamente
+    """
+    try:
+        # Datos de prueba predefinidos
+        test_data = {
+            "user_name": "Juan Pérez García",
+            "user_email": "juan.perez@example.com",
+            "user_phone": "+34 666 123 456",
+            "agent_name": "Esssio",
+            "thread_id": "test_thread_12345",
+            "conversation_text": "[ASSISTANT]: ¡Ey! Soy Esssio. Dime las cosas al chile y nos vamos a entender perfecto. ¿Qué llevas? 😏\n[USER]: Hola Esssio, me llamo Juan Pérez García\n[ASSISTANT]: ¡Dale! ¿Y cuál es tu email, compa?\n[USER]: Mi email es juan.perez@example.com\n[ASSISTANT]: Perfecto, y ¿cuál es tu número de teléfono?\n[USER]: +34 666 123 456\n[ASSISTANT]: Claro, gracias por los datos. Ahora te voy a ayudar con lo que necesites.",
+            "message_count": 6,
+            "conversation_data": [
+                {"role": "assistant", "content": "¡Ey! Soy Esssio. Dime las cosas al chile y nos vamos a entender perfecto. ¿Qué llevas? 😏", "timestamp": "2025-12-12T10:00:00"},
+                {"role": "user", "content": "Hola Esssio, me llamo Juan Pérez García", "timestamp": "2025-12-12T10:00:30"},
+                {"role": "assistant", "content": "¡Dale! ¿Y cuál es tu email, compa?", "timestamp": "2025-12-12T10:01:00"},
+                {"role": "user", "content": "Mi email es juan.perez@example.com", "timestamp": "2025-12-12T10:01:30"},
+                {"role": "assistant", "content": "Perfecto, y ¿cuál es tu número de teléfono?", "timestamp": "2025-12-12T10:02:00"},
+                {"role": "user", "content": "+34 666 123 456", "timestamp": "2025-12-12T10:02:30"}
+            ],
+            "timestamp": datetime.now().isoformat()
+        }
+        
+        make_webhook_url = os.getenv("MAKE_WEBHOOK_URL")
+        
+        if not make_webhook_url:
+            logger.warning("[TEST] Make.com webhook not configured")
+            return {
+                "status": "error",
+                "webhook_url": "NOT_CONFIGURED",
+                "payload_sent": test_data,
+                "make_response": "Make.com webhook URL not configured in environment variables"
+            }
+        
+        # Enviar a Make.com
+        logger.info(f"[TEST] Enviando datos de prueba a Make webhook: {make_webhook_url}")
+        
+        import aiohttp
+        async with aiohttp.ClientSession() as session:
+            async with session.post(make_webhook_url, json=test_data, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                response_text = await resp.text()
+                
+                logger.info(f"[TEST] Respuesta de Make: HTTP {resp.status}")
+                
+                return {
+                    "status": "success" if resp.status in [200, 201, 202] else "error",
+                    "webhook_url": make_webhook_url,
+                    "payload_sent": test_data,
+                    "make_response": f"HTTP {resp.status}: {response_text}"
+                }
+    
+    except Exception as e:
+        logger.error(f"[TEST ERROR] {str(e)}")
+        return {
+            "status": "error",
+            "webhook_url": os.getenv("MAKE_WEBHOOK_URL", "NOT_CONFIGURED"),
+            "payload_sent": {},
+            "make_response": f"Error: {str(e)}"
+        }
 
 @app.post("/api/select-agent", response_model=SelectAgentResponse)
 async def select_agent(request: SelectAgentRequest):
