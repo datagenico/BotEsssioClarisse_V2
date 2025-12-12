@@ -171,7 +171,8 @@ function ChatContent() {
       }
     } catch (error) {
       console.error('Error al enviar mensaje:', error)
-      setError('Error al procesar el mensaje. Intenta de nuevo.')
+      const errorMessage = error instanceof Error ? error.message : 'Error al procesar el mensaje'
+      setError(errorMessage)
     } finally {
       setIsLoading(false)
       inputRef.current?.focus()

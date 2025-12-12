@@ -88,7 +88,15 @@ export async function sendMessage(
   });
 
   if (!response.ok) {
-    throw new Error(`Error al enviar mensaje: ${response.statusText}`);
+    // Intentar obtener detalles del error del servidor
+    let errorDetail = response.statusText;
+    try {
+      const errorData = await response.json();
+      errorDetail = errorData.detail || errorData.message || errorDetail;
+    } catch (e) {
+      // Si no se puede parsear como JSON, usar el statusText
+    }
+    throw new Error(`Error al enviar mensaje: ${errorDetail}`);
   }
 
   return response.json();
