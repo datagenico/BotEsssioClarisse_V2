@@ -94,26 +94,12 @@ app = FastAPI(
     redoc_url="/api/redoc",
 )
 
-# CORS middleware - Permitir tanto localhost como dominios de producción
-allowed_origins = [
-    "http://localhost:3000",
-    "http://localhost:3001",
-    "https://webhook-mcp-frontend.onrender.com",
-    "https://ia.esssentia.com",
-    "https://esssentia-frontend.onrender.com"
-]
-
-# Agregar orígenes adicionales desde variable de entorno si existen
-additional_origins = os.getenv("ALLOWED_ORIGINS", "").split(",")
-for origin in additional_origins:
-    if origin.strip():
-        allowed_origins.append(origin.strip())
-
+# CORS middleware - Permitir todos los orígenes en producción
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins,
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_origins=["*"],  # Permitir todos los orígenes para Render
+    allow_credentials=False,
+    allow_methods=["*"],
     allow_headers=["*"],
 )
 
