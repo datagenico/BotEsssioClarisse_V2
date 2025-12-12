@@ -372,10 +372,14 @@ async def chat(request: MessageRequest):
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"[ERROR chat] {str(e)}")
+        error_detail = str(e)
+        logger.error(f"[ERROR chat] {error_detail}")
+        # Log más detallado del error
+        import traceback
+        logger.error(f"[ERROR chat] Traceback: {traceback.format_exc()}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Error procesando mensaje"
+            detail=f"Error procesando mensaje: {error_detail}"
         )
 
 @app.post("/api/end-conversation", response_model=ConversationEndResponse)

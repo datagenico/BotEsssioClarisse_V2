@@ -72,6 +72,7 @@ async def wait_for_run_completion(thread_id: str, run_id: str, max_wait: int = 6
     Returns:
         El objeto run completado
     """
+    import sys
     start_time = time.time()
     while time.time() - start_time < max_wait:
         run = client.beta.threads.runs.retrieve(thread_id=thread_id, run_id=run_id)
@@ -81,7 +82,12 @@ async def wait_for_run_completion(thread_id: str, run_id: str, max_wait: int = 6
         elif status == "requires_action":
             return run
         elif status in ["failed", "cancelled", "expired"]:
-            raise Exception(f"Run ended with status: {status}")
+            error_msg = f"Run ended with status: {status}"
+            if hasattr(run, 'last_error') and run.last_error:
+                error_msg += f" - Error: {run.last_error}"
+            print(f"[WAIT_RUN] {error_msg}", file=sys.stderr)
+            sys.stderr.flush()
+            raise Exception(error_msg)
         await asyncio.sleep(1)
     raise Exception("Timeout waiting for run completion")
 
@@ -106,25 +112,38 @@ async def process_message_chainlit(
     Returns:
         Respuesta del agente
     """
+    import sys
     try:
+        # Log de inicio
+        print(f"[PROCESS_MESSAGE] Iniciando para {agent_name}, thread={thread_id}, assistant={assistant_id}", file=sys.stderr)
+        sys.stderr.flush()
+        
         # Agregar mensaje al thread
         client.beta.threads.messages.create(
             thread_id=thread_id,
             role="user",
             content=message
         )
+        print(f"[PROCESS_MESSAGE] Mensaje agregado al thread", file=sys.stderr)
+        sys.stderr.flush()
         
         # Crear run
         run = client.beta.threads.runs.create(
             thread_id=thread_id,
             assistant_id=assistant_id
         )
+        print(f"[PROCESS_MESSAGE] Run creado: {run.id}", file=sys.stderr)
+        sys.stderr.flush()
         
         # Esperar a que se complete
         completed_run = await wait_for_run_completion(thread_id, run.id)
+        print(f"[PROCESS_MESSAGE] Run completado: {completed_run.status}", file=sys.stderr)
+        sys.stderr.flush()
         
         # Obtener mensajes
         messages = client.beta.threads.messages.list(thread_id=thread_id)
+        print(f"[PROCESS_MESSAGE] Obtenidos {len(messages.data)} mensajes", file=sys.stderr)
+        sys.stderr.flush()
         
         # Obtener última respuesta del assistant
         for msg in messages.data:
@@ -132,11 +151,20 @@ async def process_message_chainlit(
                 if msg.content and len(msg.content) > 0:
                     # msg.content[0].text es un objeto Text, extraer el valor string
                     text_obj = msg.content[0].text
-                    return text_obj.value if hasattr(text_obj, 'value') else str(text_obj)
+                    response = text_obj.value if hasattr(text_obj, 'value') else str(text_obj)
+                    print(f"[PROCESS_MESSAGE] Respuesta obtenida: {response[:100]}", file=sys.stderr)
+                    sys.stderr.flush()
+                    return response
         
+        print(f"[PROCESS_MESSAGE] No se encontró respuesta del assistant", file=sys.stderr)
+        sys.stderr.flush()
         return "No response from assistant"
         
     except Exception as e:
+        print(f"[ERROR PROCESS_MESSAGE] {str(e)}", file=sys.stderr)
+        import traceback
+        print(f"[ERROR PROCESS_MESSAGE] Traceback: {traceback.format_exc()}", file=sys.stderr)
+        sys.stderr.flush()
         raise Exception(f"Error processing message: {str(e)}")
 
 
