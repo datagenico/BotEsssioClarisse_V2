@@ -10,8 +10,6 @@ services:
         value: https://webhook-mcp-backend.onrender.com/api
     region: oregon
     healthCheckPath: /
-    healthCheckStartupTimeout: 30
-    healthCheckInterval: 30
 
   - type: web
     name: webhook-mcp-backend
@@ -31,7 +29,5 @@ services:
         sync: false
     region: oregon
     healthCheckPath: /api/health
-    healthCheckStartupTimeout: 30
-    healthCheckInterval: 30
 
 databases: []
