@@ -94,21 +94,14 @@ app = FastAPI(
     redoc_url="/api/redoc",
 )
 
-# CORS middleware - Restricción a dominios conocidos
-allowed_origins = [
-    "http://localhost:3000",
-    "http://localhost:3001",
-    "http://127.0.0.1:3000",
-    "https://ia.esssentia.com",
-    "https://esssentia-frontend.onrender.com",
-]
-
+# CORS middleware - Permitir cualquier origen temporalmente para debug
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins,
+    allow_origins=["*"],
     allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["*"],
 )
 
 # Agregar headers de seguridad
