@@ -2,6 +2,7 @@
 Configuración de los agentes de IA
 Define personalidades y comportamientos
 """
+import os
 
 class AgentConfig:
     """Configuración base para un agente"""
