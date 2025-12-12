@@ -109,10 +109,12 @@ async def add_security_headers(request, call_next):
     """Middleware para agregar headers de seguridad"""
     response = await call_next(request)
     
-    # Agregar headers de seguridad
+    # Agregar headers de seguridad solo si no existen
     security_headers = SecurityHeaders.get_security_headers()
     for header, value in security_headers.items():
-        response.headers[header] = value
+        # No sobrescribir headers de CORS
+        if not header.startswith('Access-Control'):
+            response.headers[header] = value
     
     return response
 
