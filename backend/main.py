@@ -191,32 +191,71 @@ async def health():
         "timestamp": datetime.now().isoformat()
     }
 
-@app.get("/api/test-webhook", response_model=TestWebhookResponse)
-async def test_webhook():
+@app.get("/api/test-webhook")
+async def test_webhook(agent: str = "esssio"):
     """
     Endpoint de prueba: envía datos predefinidos a Make.com webhook
     Útil para verificar que la integración funciona correctamente
+    
+    Parámetros:
+    - agent: "esssio" (default) o "clarissse"
+    
+    Ejemplo:
+    - GET /api/test-webhook?agent=esssio
+    - GET /api/test-webhook?agent=clarissse
     """
     try:
-        # Datos de prueba predefinidos
-        test_data = {
-            "user_name": "Juan Pérez García",
-            "user_email": "juan.perez@example.com",
-            "user_phone": "+34 666 123 456",
-            "agent_name": "Esssio",
-            "thread_id": "test_thread_12345",
-            "conversation_text": "[ASSISTANT]: ¡Ey! Soy Esssio. Dime las cosas al chile y nos vamos a entender perfecto. ¿Qué llevas? 😏\n[USER]: Hola Esssio, me llamo Juan Pérez García\n[ASSISTANT]: ¡Dale! ¿Y cuál es tu email, compa?\n[USER]: Mi email es juan.perez@example.com\n[ASSISTANT]: Perfecto, y ¿cuál es tu número de teléfono?\n[USER]: +34 666 123 456\n[ASSISTANT]: Claro, gracias por los datos. Ahora te voy a ayudar con lo que necesites.",
-            "message_count": 6,
-            "conversation_data": [
-                {"role": "assistant", "content": "¡Ey! Soy Esssio. Dime las cosas al chile y nos vamos a entender perfecto. ¿Qué llevas? 😏", "timestamp": "2025-12-12T10:00:00"},
-                {"role": "user", "content": "Hola Esssio, me llamo Juan Pérez García", "timestamp": "2025-12-12T10:00:30"},
-                {"role": "assistant", "content": "¡Dale! ¿Y cuál es tu email, compa?", "timestamp": "2025-12-12T10:01:00"},
-                {"role": "user", "content": "Mi email es juan.perez@example.com", "timestamp": "2025-12-12T10:01:30"},
-                {"role": "assistant", "content": "Perfecto, y ¿cuál es tu número de teléfono?", "timestamp": "2025-12-12T10:02:00"},
-                {"role": "user", "content": "+34 666 123 456", "timestamp": "2025-12-12T10:02:30"}
-            ],
-            "timestamp": datetime.now().isoformat()
-        }
+        agent_lower = agent.lower()
+        
+        # Datos de prueba para Esssio
+        if agent_lower == "esssio":
+            test_data = {
+                "user_name": "Juan Pérez García",
+                "user_email": "juan.perez@example.com",
+                "user_phone": "+34 666 123 456",
+                "agent_name": "Esssio",
+                "thread_id": "test_thread_esssio_12345",
+                "conversation_text": "[ASSISTANT]: ¡Ey! Soy Esssio. Dime las cosas al chile y nos vamos a entender perfecto. ¿Qué llevas? 😏\n[USER]: Hola Esssio, me llamo Juan Pérez García\n[ASSISTANT]: ¡Dale! ¿Y cuál es tu email, compa?\n[USER]: Mi email es juan.perez@example.com\n[ASSISTANT]: Perfecto, y ¿cuál es tu número de teléfono?\n[USER]: +34 666 123 456\n[ASSISTANT]: Claro, gracias por los datos. Ahora te voy a ayudar con lo que necesites.",
+                "message_count": 6,
+                "conversation_data": [
+                    {"role": "assistant", "content": "¡Ey! Soy Esssio. Dime las cosas al chile y nos vamos a entender perfecto. ¿Qué llevas? 😏", "timestamp": "2025-12-12T10:00:00"},
+                    {"role": "user", "content": "Hola Esssio, me llamo Juan Pérez García", "timestamp": "2025-12-12T10:00:30"},
+                    {"role": "assistant", "content": "¡Dale! ¿Y cuál es tu email, compa?", "timestamp": "2025-12-12T10:01:00"},
+                    {"role": "user", "content": "Mi email es juan.perez@example.com", "timestamp": "2025-12-12T10:01:30"},
+                    {"role": "assistant", "content": "Perfecto, y ¿cuál es tu número de teléfono?", "timestamp": "2025-12-12T10:02:00"},
+                    {"role": "user", "content": "+34 666 123 456", "timestamp": "2025-12-12T10:02:30"}
+                ],
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        # Datos de prueba para Clarissse
+        elif agent_lower == "clarissse":
+            test_data = {
+                "user_name": "María González López",
+                "user_email": "maria.gonzalez@example.com",
+                "user_phone": "+34 777 456 789",
+                "agent_name": "Clarissse",
+                "thread_id": "test_thread_clarissse_12345",
+                "conversation_text": "[ASSISTANT]: Buenos días. Soy Clarissse. Trátame bonito y juntas crearemos algo hermoso. ¿En qué te puedo ayudar? 💫\n[USER]: Hola Clarissse, soy María González López\n[ASSISTANT]: Encantada de conocerte, María. ¿Cuál es tu correo electrónico?\n[USER]: maria.gonzalez@example.com\n[ASSISTANT]: Hermoso, y ¿cuál es tu número de teléfono para poder contactarte?\n[USER]: +34 777 456 789\n[ASSISTANT]: Perfecto, María. Tengo todos tus datos. Ahora podemos continuar con tu solicitud.",
+                "message_count": 6,
+                "conversation_data": [
+                    {"role": "assistant", "content": "Buenos días. Soy Clarissse. Trátame bonito y juntas crearemos algo hermoso. ¿En qué te puedo ayudar? 💫", "timestamp": "2025-12-12T11:00:00"},
+                    {"role": "user", "content": "Hola Clarissse, soy María González López", "timestamp": "2025-12-12T11:00:30"},
+                    {"role": "assistant", "content": "Encantada de conocerte, María. ¿Cuál es tu correo electrónico?", "timestamp": "2025-12-12T11:01:00"},
+                    {"role": "user", "content": "maria.gonzalez@example.com", "timestamp": "2025-12-12T11:01:30"},
+                    {"role": "assistant", "content": "Hermoso, y ¿cuál es tu número de teléfono para poder contactarte?", "timestamp": "2025-12-12T11:02:00"},
+                    {"role": "user", "content": "+34 777 456 789", "timestamp": "2025-12-12T11:02:30"}
+                ],
+                "timestamp": datetime.now().isoformat()
+            }
+        
+        else:
+            return {
+                "status": "error",
+                "webhook_url": "INVALID_AGENT",
+                "payload_sent": {},
+                "make_response": f"Agent '{agent}' not found. Use 'esssio' or 'clarissse'"
+            }
         
         make_webhook_url = os.getenv("MAKE_WEBHOOK_URL")
         
@@ -230,7 +269,7 @@ async def test_webhook():
             }
         
         # Enviar a Make.com
-        logger.info(f"[TEST] Enviando datos de prueba a Make webhook: {make_webhook_url}")
+        logger.info(f"[TEST] Enviando datos de prueba para {test_data['agent_name']} a Make webhook")
         
         import aiohttp
         async with aiohttp.ClientSession() as session:
