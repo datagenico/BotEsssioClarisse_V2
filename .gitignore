@@ -1,7 +1,7 @@
 # Environment variables
 .env
-# Environment variables
-.env
+.env.local
+.env.*.local
 
 # Python
 __pycache__/
@@ -12,9 +12,15 @@ __pycache__/
 .venv/
 venv/
 ENV/
+env/
 build/
 develop-eggs/
 dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
 parts/
 sdist/
 var/
@@ -22,10 +28,33 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+MANIFEST
+pip-log.txt
+pip-delete-this-directory.txt
 
-# Environment variables
-.env
-.env.local
+# Virtual Environment
+.Python
+pip-log.txt
+
+# Node.js / NPM / Next.js (CRÍTICO)
+node_modules/
+.npm
+npm-debug.log
+npm-error.log
+yarn-error.log
+yarn-debug.log
+
+# Next.js (CRÍTICO)
+.next/
+out/
+.nuxt/
+dist/
+.cache/
+.vuepress/dist
+.serverless/
+.fusebox/
+.dynamodb/
+.tern-port
 
 # IDE
 .vscode/
@@ -33,12 +62,43 @@ wheels/
 *.swp
 *.swo
 *~
+*.sublime-workspace
+*.sublime-project
 
 # OS
 .DS_Store
+.DS_Store?
+._*
+.AppleDouble
+.LSOverride
 Thumbs.db
+ehthumbs.db
+Desktop.ini
 
-# Chainlit runtime files
-.chainlit/.files/
-.files/
-chainlit.db
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.nyc_output
+coverage/
+
+# Logs
+logs/
+*.log
+lerna-debug.log*
+
+# Misc
+.vscode/
+.idea/
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Build
+frontend/build/
+backend/build/
+
+# Docker (si usas)
+.docker/
+.dockerignore
