@@ -1,5 +1,19 @@
 services:
   - type: web
+    name: webhook-mcp-frontend
+    runtime: node
+    nodeVersion: 18
+    buildCommand: cd frontend && npm install && npm run build
+    startCommand: cd frontend && npm run start
+    envVars:
+      - key: NEXT_PUBLIC_API_URL
+        value: https://webhook-mcp-backend.onrender.com/api
+    region: oregon
+    healthCheckPath: /
+    healthCheckStartupTimeout: 30
+    healthCheckInterval: 30
+
+  - type: web
     name: webhook-mcp-backend
     runtime: python
     pythonVersion: 3.11
@@ -17,20 +31,6 @@ services:
         sync: false
     region: oregon
     healthCheckPath: /api/health
-    healthCheckStartupTimeout: 30
-    healthCheckInterval: 30
-
-  - type: web
-    name: webhook-mcp-frontend
-    runtime: node
-    nodeVersion: 18
-    buildCommand: cd frontend && npm install && npm run build
-    startCommand: cd frontend && npm run start
-    envVars:
-      - key: NEXT_PUBLIC_API_URL
-        value: https://webhook-mcp-backend.onrender.com/api
-    region: oregon
-    healthCheckPath: /
     healthCheckStartupTimeout: 30
     healthCheckInterval: 30
 
