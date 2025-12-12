@@ -281,39 +281,6 @@ function ChatContent() {
             </div>
           )}
         </div>
-
-        {/* Action Buttons - Agendar y Confirmar Inscripción */}
-        {connected && !isInitializing && (
-          <div className="max-w-4xl mx-auto w-full px-4 py-4 border-t border-[#323232]">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {/* Agendar Mini Sesión Button */}
-              <a
-                href="https://api.esssentia.com/widget/booking/40jUTsF29HZduZ4WKKIJ"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold transition-all duration-200 hover:scale-105 active:scale-95 bg-gradient-to-r from-[#41B3BF] to-[#58A6A6] hover:from-[#58A6A6] hover:to-[#41B3BF] text-[#0D0D0D] shadow-lg hover:shadow-[#41B3BF]/50"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h18M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-                Agendar Mini Sesión
-              </a>
-
-              {/* Confirmar Inscripción Button */}
-              <a
-                href="https://landing.esssentia.com/fundadores-circle-gold"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold transition-all duration-200 hover:scale-105 active:scale-95 bg-gradient-to-r from-[#D4AF37] via-[#FFF8DC] to-[#DAA520] hover:from-[#DAA520] hover:to-[#D4AF37] text-[#0D0D0D] shadow-lg hover:shadow-[#D4AF37]/50"
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                Confirmar Inscripción
-              </a>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Error Message */}
@@ -367,6 +334,37 @@ function ChatContent() {
               </button>
             </div>
             <p className="text-xs text-[#58A6A6]">Enter para enviar · Shift+Enter para nueva línea</p>
+            
+            {/* Action Buttons - Sutiles y pequeños */}
+            {connected && !isInitializing && (
+              <div className="flex gap-2 justify-center mt-2 pt-2 border-t border-[#323232]/50">
+                {/* Agendar Mini Sesión */}
+                <a
+                  href="https://api.esssentia.com/widget/booking/40jUTsF29HZduZ4WKKIJ"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg transition-all duration-200 hover:opacity-100 opacity-70 text-[#41B3BF] hover:bg-[#41B3BF]/10 border border-[#41B3BF]/30 hover:border-[#41B3BF]/60"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h18M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  Agendar
+                </a>
+
+                {/* Confirmar Inscripción */}
+                <a
+                  href="https://landing.esssentia.com/fundadores-circle-gold"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg transition-all duration-200 hover:opacity-100 opacity-70 text-[#D4AF37] hover:bg-[#D4AF37]/10 border border-[#D4AF37]/30 hover:border-[#D4AF37]/60"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                  Inscripción
+                </a>
+              </div>
+            )}
           </form>
         </div>
       </div>
