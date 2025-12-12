@@ -1,0 +1,340 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { selectAgent, sendMessage } from '@/lib/api'
+import { useRouter } from 'next/navigation'
+
+interface Message {
+  id: string
+  type: 'user' | 'agent'
+  content: string
+  timestamp: Date
+  agent?: string
+  isTyping?: boolean
+}
+
+function validateAgent(agent: string): boolean {
+  const validAgents = ['Esssio', 'Clarissse']
+  return validAgents.includes(agent)
+}
+
+function sanitizeMessage(message: string): string {
+  const div = document.createElement('div')
+  div.textContent = message
+  return div.innerHTML
+}
+
+function validateSessionId(sessionId: string): boolean {
+  const uuidRegex = /^[a-f0-9\-]{36}$/i
+  return uuidRegex.test(sessionId)
+}
+
+export default function ChatPage() {
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const agentParam = searchParams.get('agent') || 'Esssio'
+  
+  const agent = validateAgent(agentParam) ? agentParam : 'Esssio'
+  
+  const [messages, setMessages] = useState<Message[]>([])
+  const [input, setInput] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [sessionId, setSessionId] = useState<string>('')
+  const [connected, setConnected] = useState(false)
+  const [error, setError] = useState<string>('')
+  const [isInitializing, setIsInitializing] = useState(true)
+  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  // Inicialización
+  useEffect(() => {
+    const initializeChat = async () => {
+      try {
+        setIsInitializing(true)
+        setError('')
+        const data = await selectAgent(agent as 'Esssio' | 'Clarissse')
+        
+        if (!validateSessionId(data.session_id)) {
+          throw new Error('Invalid session ID received')
+        }
+        
+        setSessionId(data.session_id)
+        const sanitizedWelcome = sanitizeMessage(data.welcome_message)
+        const welcomeMsgId = `welcome-${Date.now()}`
+        
+        setMessages([{
+          id: welcomeMsgId,
+          type: 'agent',
+          content: '',
+          timestamp: new Date(),
+          agent: agent,
+          isTyping: true,
+        }])
+
+        // Animar el mensaje de bienvenida rápidamente
+        let displayedText = ''
+        const chars = sanitizedWelcome.split('')
+        
+        for (let i = 0; i < chars.length; i++) {
+          displayedText += chars[i]
+          setMessages(prev => 
+            prev.map(msg => 
+              msg.id === welcomeMsgId
+                ? { ...msg, content: displayedText, isTyping: i < chars.length - 1 }
+                : msg
+            )
+          )
+          await new Promise(resolve => setTimeout(resolve, 5))
+        }
+
+        setConnected(true)
+      } catch (error) {
+        console.error('Error al inicializar:', error)
+        setError('No se pudo conectar con el agente')
+        setConnected(false)
+      } finally {
+        setIsInitializing(false)
+      }
+    }
+
+    initializeChat()
+  }, [agent])
+
+  // Scroll automático
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages])
+
+  // Focus en input
+  useEffect(() => {
+    if (connected && inputRef.current && !isInitializing) {
+      inputRef.current.focus()
+    }
+  }, [connected, isInitializing])
+
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault()
+    
+    if (!input.trim() || !connected || !sessionId || isLoading) return
+
+    if (!validateSessionId(sessionId)) {
+      setError('Sesión inválida')
+      return
+    }
+
+    const userMessage = input.trim()
+    const sanitizedMessage = sanitizeMessage(userMessage)
+
+    const userMsg: Message = {
+      id: Date.now().toString(),
+      type: 'user',
+      content: sanitizedMessage,
+      timestamp: new Date(),
+    }
+
+    setMessages(prev => [...prev, userMsg])
+    setInput('')
+    setIsLoading(true)
+    setError('')
+
+    try {
+      const response = await sendMessage(sessionId, userMessage)
+      const sanitizedResponse = sanitizeMessage(response.response)
+
+      const agentMsgId = `agent-${Date.now()}`
+      const agentMsg: Message = {
+        id: agentMsgId,
+        type: 'agent',
+        content: '',
+        timestamp: new Date(),
+        agent: agent,
+        isTyping: true,
+      }
+
+      setMessages(prev => [...prev, agentMsg])
+
+      // Efecto de escritura letra por letra
+      let displayedText = ''
+      const chars = sanitizedResponse.split('')
+      
+      for (let i = 0; i < chars.length; i++) {
+        displayedText += chars[i]
+        setMessages(prev => 
+          prev.map(msg => 
+            msg.id === agentMsgId
+              ? { ...msg, content: displayedText, isTyping: i < chars.length - 1 }
+              : msg
+          )
+        )
+        await new Promise(resolve => setTimeout(resolve, 15)) // 15ms entre caracteres
+      }
+    } catch (error) {
+      console.error('Error al enviar mensaje:', error)
+      setError('Error al procesar el mensaje. Intenta de nuevo.')
+    } finally {
+      setIsLoading(false)
+      inputRef.current?.focus()
+    }
+  }
+
+  return (
+    <div className="flex flex-col h-screen bg-gradient-to-br from-[#0D0D0D] via-[#1a1a1a] to-[#0D0D0D]">
+      {/* Header - Professional Elegant */}
+      <div className="border-b border-[#323232] bg-[#0D0D0D]/80 backdrop-blur-sm sticky top-0 z-10">
+        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            {/* Back Button */}
+            <button 
+              onClick={() => router.push('/')}
+              className="text-[#B6F2EC] hover:text-[#41B3BF] transition-colors p-2 hover:bg-[#323232] rounded-lg"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            
+            {/* Divider */}
+            <div className="border-l border-[#323232] pl-4">
+              <h1 className="text-lg font-semibold text-white">
+                {agent}
+              </h1>
+              <p className="text-xs text-[#58A6A6]">
+                {agent === 'Esssio' ? 'Directo · Perspicaz' : 'Empático · Constructivo'}
+              </p>
+            </div>
+          </div>
+
+          {/* Status Badge */}
+          <div className={`text-xs font-medium px-3 py-1.5 rounded-full flex items-center gap-2 ${
+            isInitializing 
+              ? 'bg-[#323232]/50 border border-[#58A6A6]/30 text-[#B6F2EC]' 
+              : connected 
+                ? 'bg-[#41B3BF]/10 border border-[#41B3BF]/30 text-[#41B3BF]' 
+                : 'bg-red-500/10 border border-red-500/30 text-red-300'
+          }`}>
+            <span className={`w-2 h-2 rounded-full ${
+              isInitializing 
+                ? 'bg-[#58A6A6] animate-pulse' 
+                : connected 
+                  ? 'bg-[#41B3BF]' 
+                  : 'bg-red-500'
+            }`}></span>
+            {isInitializing ? 'Conectando' : connected ? 'Conectado' : 'Desconectado'}
+          </div>
+        </div>
+      </div>
+
+      {/* Chat Messages Area */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="max-w-4xl mx-auto w-full px-4 py-8">
+          {isInitializing ? (
+            <div className="flex flex-col items-center justify-center h-full gap-4">
+              <div className="relative w-16 h-16">
+                <div className="absolute inset-0 rounded-full border-2 border-[#323232] border-t-[#41B3BF] border-r-[#41B3BF] animate-spin"></div>
+              </div>
+              <p className="text-[#B6F2EC] text-sm">Inicializando conversación con {agent}...</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {messages.map((message) => (
+                <div
+                  key={message.id}
+                  className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-2 duration-300`}
+                >
+                  <div
+                    className={`max-w-xs lg:max-w-md xl:max-w-lg px-4 py-3 rounded-2xl ${
+                      message.type === 'user'
+                        ? 'bg-[#323232] text-white rounded-br-none border border-[#41B3BF]/20 shadow-lg'
+                        : 'bg-[#41B3BF]/10 border border-[#41B3BF]/30 text-[#B6F2EC] rounded-bl-none'
+                    }`}
+                  >
+                    <div className="text-sm leading-relaxed break-words min-h-[1.2em]">
+                      <div dangerouslySetInnerHTML={{ __html: message.content }} />
+                      {message.isTyping && <span className="inline-block w-1.5 h-4 bg-[#41B3BF] ml-1 animate-pulse"></span>}
+                    </div>
+                    <div className={`text-xs mt-2 ${message.type === 'user' ? 'text-[#B6F2EC]/60' : 'text-[#41B3BF]/60'}`}>
+                      {message.timestamp.toLocaleTimeString('es-ES', {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              {isLoading && (
+                <div className="flex justify-start animate-in fade-in duration-300">
+                  <div className="px-4 py-3 rounded-2xl rounded-bl-none bg-[#41B3BF]/10 border border-[#41B3BF]/30">
+                    <div className="flex gap-2">
+                      <div className="w-2 h-2 rounded-full bg-[#41B3BF] animate-bounce" style={{animationDelay: '0ms'}}></div>
+                      <div className="w-2 h-2 rounded-full bg-[#41B3BF] animate-bounce" style={{animationDelay: '150ms'}}></div>
+                      <div className="w-2 h-2 rounded-full bg-[#41B3BF] animate-bounce" style={{animationDelay: '300ms'}}></div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div ref={messagesEndRef} />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Error Message */}
+      {error && (
+        <div className="max-w-4xl mx-auto w-full px-4 mb-2">
+          <div className="bg-red-500/10 border border-red-500/30 text-red-300 px-4 py-2 rounded-lg text-sm flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-300">
+            <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m0 4v.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>{error}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Input Area - Professional Elegant */}
+      <div className="border-t border-[#323232] bg-[#0D0D0D]/80 backdrop-blur-sm">
+        <div className="max-w-4xl mx-auto w-full px-4 py-4">
+          <form onSubmit={handleSendMessage} className="space-y-2">
+            <div className="flex gap-3 items-end">
+              <div className="flex-1">
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey && !isLoading && connected) {
+                      e.preventDefault()
+                      handleSendMessage(e as any)
+                    }
+                  }}
+                  placeholder={connected ? `Mensaje para ${agent}...` : 'Conectando...'}
+                  disabled={!connected || isLoading || isInitializing}
+                  className="w-full bg-[#323232] border border-[#41B3BF]/20 rounded-xl px-4 py-3 text-white placeholder-[#58A6A6] focus:outline-none focus:border-[#41B3BF]/50 focus:ring-1 focus:ring-[#41B3BF]/30 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={!connected || isLoading || !input.trim() || isInitializing}
+                className="px-4 py-3 rounded-xl font-medium transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 active:scale-95 bg-gradient-to-r from-[#41B3BF] to-[#58A6A6] hover:from-[#58A6A6] hover:to-[#41B3BF] text-[#0D0D0D] shadow-lg hover:shadow-[#41B3BF]/30"
+              >
+                {isLoading ? (
+                  <svg className="w-5 h-5 animate-spin" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                ) : (
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 19l9-7-9-7m0 0V5m0 7H3" />
+                  </svg>
+                )}
+              </button>
+            </div>
+            <p className="text-xs text-[#58A6A6]">Enter para enviar · Shift+Enter para nueva línea</p>
+          </form>
+        </div>
+      </div>
+    </div>
+  )
+}

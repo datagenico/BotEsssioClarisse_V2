@@ -4,17 +4,18 @@ FROM python:3.11-slim
 # Set the working directory in the container
 WORKDIR /app
 
-# Copy the backend requirements file
-COPY backend/requirements.txt .
+# Copy the requirements file into the container
+COPY requirements.txt .
 
 # Install any needed packages specified in requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy the entire backend into the container
-COPY backend/ .
+# Copy the current directory contents into the container at /app
+COPY . .
 
-# Expose port 8000
+# Expose port 8000 for Chainlit
 EXPOSE 8000
 
-# Run the FastAPI application
-CMD ["python", "main.py"]
+# Run the application
+# Run the application with uvicorn (FastAPI)
+CMD sh -c "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}"
