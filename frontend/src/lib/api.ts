@@ -3,10 +3,14 @@
  * Centraliza toda la lógica de llamadas al servidor
  */
 
-// Detectar el host automáticamente para soportar tanto localhost como IP
+// Detectar el URL del API automáticamente
+// En producción, usa la URL de Render del backend
+// En desarrollo, usa localhost
 const API_BASE = typeof window !== 'undefined' 
-  ? `${window.location.protocol}//${window.location.hostname}:8000/api`
-  : 'http://localhost:8000/api';
+  ? window.location.hostname === 'localhost' 
+    ? 'http://localhost:8000/api'
+    : 'https://webhook-mcp-backend.onrender.com/api'
+  : 'https://webhook-mcp-backend.onrender.com/api';
 
 // Tipos
 export interface SelectAgentRequest {
