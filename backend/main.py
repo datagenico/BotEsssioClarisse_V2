@@ -104,9 +104,9 @@ class EndConversationRequest(BaseModel):
 class ConversationEndResponse(BaseModel):
     """Respuesta al finalizar conversación"""
     status: str
-    gohighlevel_sent: bool
-    email_sent: bool
+    make_sent: bool
     message: str
+
 
 class HealthResponse(BaseModel):
     """Respuesta del health check"""
@@ -121,8 +121,7 @@ from agents.common import (
     client, 
     get_initial_agent_message,
     get_all_conversation_messages,
-    send_to_gohighlevel,
-    send_conversation_report_email,
+    send_to_make_webhook,
     extract_user_data_from_conversation
 )
 from utils import (
@@ -273,8 +272,8 @@ async def chat(request: MessageRequest):
 async def end_conversation(request: EndConversationRequest):
     """
     Finaliza la conversación.
-    Extrae automáticamente nombre, email y teléfono del historial.
-    Envía datos a GoHighLevel + Email
+    - Extrae automáticamente nombre, email y teléfono del historial
+    - Envía TODO a Make.com (Make se encarga del resto)
     """
     try:
         session_id = request.session_id
@@ -306,34 +305,25 @@ async def end_conversation(request: EndConversationRequest):
             logger.warning(f"[API] No se pudieron extraer datos del usuario de la conversación")
             return {
                 'status': 'warning',
-                'gohighlevel_sent': False,
-                'email_sent': False,
+                'make_sent': False,
                 'message': "No se pudieron extraer datos completos de la conversación. Por favor revisa que el agente haya recolectado correctamente nombre, email y teléfono."
             }
         
-        # Enviar datos a GoHighLevel
-        ghl_result = await send_to_gohighlevel(
-            user_data=user_data,
-            thread_id=session['thread_id']
-        )
-        ghl_sent = ghl_result.get('status') == 'success'
-        logger.info(f"[API] GoHighLevel - {ghl_result.get('status')}: {ghl_result.get('message')}")
-        
-        # Enviar reporte por email
-        email_result = await send_conversation_report_email(
+        # Enviar TODO a Make.com (una sola llamada)
+        make_result = await send_to_make_webhook(
             user_data=user_data,
             conversation=conversation,
             agent_name=session['agent'],
             thread_id=session['thread_id']
         )
-        email_sent = email_result.get('status') == 'success'
-        logger.info(f"[API] Email - {email_result.get('status')}: {email_result.get('message')}")
+        make_sent = make_result.get('status') == 'success'
+        logger.info(f"[API] Make.com - {make_result.get('status')}: {make_result.get('message')}")
         
         return {
-            'status': 'completed',
-            'gohighlevel_sent': ghl_sent,
-            'email_sent': email_sent,
-            'message': f"Conversación finalizada. GoHighLevel: {'✓' if ghl_sent else '✗'}, Email: {'✓' if email_sent else '✗'}"
+            'status': 'completed' if make_sent else 'warning',
+            'make_sent': make_sent,
+            'message': f"Conversación finalizada. Make webhook: {'✓' if make_sent else '✗'}"
+
         }
         
     except HTTPException:

@@ -171,53 +171,18 @@ async def get_all_conversation_messages(thread_id: str) -> list:
         raise Exception(f"Error getting conversation messages: {str(e)}")
 
 
-async def send_to_gohighlevel(user_data: Dict[str, str], thread_id: str = None) -> Dict[str, Any]:
-    """
-    Envía datos del usuario a GoHighLevel para crear/actualizar contacto.
-    
-    Args:
-        user_data: Diccionario con 'nombre', 'email', 'telefono'
-        thread_id: ID del thread para referencia
-        
-    Returns:
-        Respuesta de GoHighLevel
-    """
-    try:
-        ghl_webhook_url = os.getenv("GOHIGHLEVEL_WEBHOOK_URL")
-        
-        if not ghl_webhook_url:
-            return {"status": "warning", "message": "GoHighLevel webhook not configured"}
-        
-        payload = {
-            "firstName": user_data.get('nombre', '').split()[0] if user_data.get('nombre') else '',
-            "lastName": ' '.join(user_data.get('nombre', '').split()[1:]) if user_data.get('nombre') else '',
-            "email": user_data.get('email', ''),
-            "phone": user_data.get('telefono', ''),
-            "thread_id": thread_id,
-            "source": "esssentia-chat-assistant"
-        }
-        
-        async with aiohttp.ClientSession() as session:
-            async with session.post(ghl_webhook_url, json=payload, timeout=aiohttp.ClientTimeout(total=10)) as resp:
-                if resp.status == 200:
-                    result = await resp.json()
-                    return {"status": "success", "data": result}
-                else:
-                    error_text = await resp.text()
-                    return {"status": "error", "message": f"HTTP {resp.status}", "detail": error_text}
-    
-    except Exception as e:
-        return {"status": "error", "message": str(e)}
-
-
-async def send_conversation_report_email(
+async def send_to_make_webhook(
     user_data: Dict[str, str],
     conversation: list,
     agent_name: str,
     thread_id: str
 ) -> Dict[str, Any]:
     """
-    Envía reporte detallado de la conversación a hola@esssentia.com.
+    Envía datos del usuario y conversación a Make.com webhook.
+    Make se encargará de:
+    - Crear/actualizar contacto en GoHighLevel
+    - Enviar email a hola@esssentia.com
+    - Cualquier otra integración
     
     Args:
         user_data: Datos del usuario (nombre, email, telefono)
@@ -226,40 +191,41 @@ async def send_conversation_report_email(
         thread_id: ID del thread
         
     Returns:
-        Estado del envío de email
+        Respuesta de Make.com
     """
     try:
-        # Para esto necesitarías un servicio de email como SendGrid, Mailgun, etc.
-        # Por ahora retornamos un placeholder que puedes conectar a tu servicio
+        make_webhook_url = os.getenv("MAKE_WEBHOOK_URL")
         
-        email_service_url = os.getenv("EMAIL_SERVICE_WEBHOOK_URL")
+        if not make_webhook_url:
+            return {"status": "warning", "message": "Make.com webhook not configured"}
         
-        if not email_service_url:
-            return {"status": "warning", "message": "Email service not configured"}
-        
-        # Construir el reporte
+        # Construir el reporte de conversación
         conversation_text = "\n".join([
             f"[{msg['role'].upper()}]: {msg['content']}"
             for msg in conversation
         ])
         
+        # Enviar payload unificado a Make
         payload = {
-            "to": "hola@esssentia.com",
-            "subject": f"Reporte de Conversación - {agent_name} - {user_data.get('nombre', 'Usuario')}",
-            "user_name": user_data.get('nombre', 'No especificado'),
-            "user_email": user_data.get('email', 'No especificado'),
-            "user_phone": user_data.get('telefono', 'No especificado'),
+            "user_name": user_data.get('nombre', ''),
+            "user_email": user_data.get('email', ''),
+            "user_phone": user_data.get('telefono', ''),
             "agent_name": agent_name,
             "thread_id": thread_id,
-            "conversation": conversation_text,
-            "message_count": len(conversation)
+            "conversation_text": conversation_text,
+            "message_count": len(conversation),
+            "conversation_data": conversation,
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S")
         }
         
         async with aiohttp.ClientSession() as session:
-            async with session.post(email_service_url, json=payload, timeout=aiohttp.ClientTimeout(total=10)) as resp:
-                if resp.status == 200:
-                    result = await resp.json()
-                    return {"status": "success", "data": result}
+            async with session.post(make_webhook_url, json=payload, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                if resp.status in [200, 201, 202]:
+                    try:
+                        result = await resp.json()
+                        return {"status": "success", "data": result}
+                    except:
+                        return {"status": "success", "message": f"HTTP {resp.status}"}
                 else:
                     error_text = await resp.text()
                     return {"status": "error", "message": f"HTTP {resp.status}", "detail": error_text}
