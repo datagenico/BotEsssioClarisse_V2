@@ -94,19 +94,31 @@ app = FastAPI(
     redoc_url="/api/redoc",
 )
 
-# CORS middleware - Permitir todos los orígenes en producción
+# CORS middleware - Restricción a dominios conocidos
+allowed_origins = [
+    "http://localhost:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3000",
+    "https://ia.esssentia.com",
+    "https://esssentia-frontend.onrender.com",
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Permitir todos los orígenes para Render
+    allow_origins=allowed_origins,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 # Agregar headers de seguridad
 @app.middleware("http")
 async def add_security_headers(request, call_next):
     """Middleware para agregar headers de seguridad"""
+    # No procesar OPTIONS requests (CORS preflight) en este middleware
+    if request.method == "OPTIONS":
+        return await call_next(request)
+    
     response = await call_next(request)
     
     # Agregar headers de seguridad solo si no existen
