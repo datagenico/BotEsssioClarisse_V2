@@ -67,6 +67,43 @@ class MessageResponse(BaseModel):
     """Respuesta del agente"""
     response: str
 
+class UserDataRequest(BaseModel):
+    """Datos del usuario para finalizar conversación"""
+    session_id: str = Field(..., min_length=36, max_length=36)
+    nombre: str = Field(..., min_length=2, max_length=100)
+    email: str = Field(..., min_length=5, max_length=100)
+    telefono: str = Field(..., min_length=7, max_length=20)
+    
+    @field_validator('nombre')
+    @classmethod
+    def validate_nombre(cls, v):
+        if not v.strip():
+            raise ValueError("Nombre no puede estar vacío")
+        return v.strip()
+    
+    @field_validator('email')
+    @classmethod
+    def validate_email(cls, v):
+        if '@' not in v or '.' not in v:
+            raise ValueError("Email inválido")
+        return v.strip()
+    
+    @field_validator('telefono')
+    @classmethod
+    def validate_telefono(cls, v):
+        # Remover espacios y caracteres especiales comunes
+        clean = ''.join(filter(lambda x: x.isdigit() or x in '+-', v))
+        if len(clean) < 7:
+            raise ValueError("Teléfono debe tener al menos 7 dígitos")
+        return clean
+
+class ConversationEndResponse(BaseModel):
+    """Respuesta al finalizar conversación"""
+    status: str
+    gohighlevel_sent: bool
+    email_sent: bool
+    message: str
+
 class HealthResponse(BaseModel):
     """Respuesta del health check"""
     status: str
@@ -75,7 +112,14 @@ class HealthResponse(BaseModel):
 # ============= IMPORT AGENTS Y SECURITY =============
 
 from agents.config import ESSSIO_CONFIG, CLARISSSE_CONFIG
-from agents.common import process_message_chainlit, client, get_initial_agent_message
+from agents.common import (
+    process_message_chainlit, 
+    client, 
+    get_initial_agent_message,
+    get_all_conversation_messages,
+    send_to_gohighlevel,
+    send_conversation_report_email
+)
 from utils import (
     create_session, 
     get_session, 
@@ -219,6 +263,70 @@ async def chat(request: MessageRequest):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Error procesando mensaje"
         )
+
+@app.post("/api/end-conversation", response_model=ConversationEndResponse)
+async def end_conversation(request: UserDataRequest):
+    """Finaliza la conversación y envía datos a GoHighLevel + Email"""
+    try:
+        session_id = request.session_id
+        user_data = {
+            'nombre': request.nombre,
+            'email': request.email,
+            'telefono': request.telefono
+        }
+        
+        # Validar session_id
+        session_id = SecurityValidator.validate_session_id(session_id)
+        
+        # Obtener sesión
+        session = get_session(session_id)
+        if not session:
+            logger.warning(f"[API] Sesión no encontrada: {session_id}")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Session not found or expired"
+            )
+        
+        logger.info(f"[API] Finalizando conversación: {session_id}")
+        
+        # Obtener historial de conversación
+        conversation = await get_all_conversation_messages(session['thread_id'])
+        logger.info(f"[API] Conversación obtenida: {len(conversation)} mensajes")
+        
+        # Enviar datos a GoHighLevel
+        ghl_result = await send_to_gohighlevel(
+            user_data=user_data,
+            thread_id=session['thread_id']
+        )
+        ghl_sent = ghl_result.get('status') == 'success'
+        logger.info(f"[API] GoHighLevel - {ghl_result.get('status')}: {ghl_result.get('message')}")
+        
+        # Enviar reporte por email
+        email_result = await send_conversation_report_email(
+            user_data=user_data,
+            conversation=conversation,
+            agent_name=session['agent'],
+            thread_id=session['thread_id']
+        )
+        email_sent = email_result.get('status') == 'success'
+        logger.info(f"[API] Email - {email_result.get('status')}: {email_result.get('message')}")
+        
+        return {
+            'status': 'completed',
+            'gohighlevel_sent': ghl_sent,
+            'email_sent': email_sent,
+            'message': f"Conversación finalizada. GoHighLevel: {'✓' if ghl_sent else '✗'}, Email: {'✓' if email_sent else '✗'}"
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[ERROR end-conversation] {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Error finalizando conversación"
+        )
+
 
 # ============= ROOT =============
 

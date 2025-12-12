@@ -140,6 +140,134 @@ async def process_message_chainlit(
         raise Exception(f"Error processing message: {str(e)}")
 
 
+async def get_all_conversation_messages(thread_id: str) -> list:
+    """
+    Obtiene todos los mensajes de una conversación.
+    
+    Args:
+        thread_id: ID del thread
+        
+    Returns:
+        Lista de mensajes formateados
+    """
+    try:
+        messages = client.beta.threads.messages.list(thread_id=thread_id)
+        conversation = []
+        
+        # Los mensajes están en orden inverso, invertimos para cronología correcta
+        for msg in reversed(messages.data):
+            role = msg.role
+            if msg.content and len(msg.content) > 0:
+                text_obj = msg.content[0].text
+                content = text_obj.value if hasattr(text_obj, 'value') else str(text_obj)
+                conversation.append({
+                    'role': role,
+                    'content': content,
+                    'timestamp': msg.created_at
+                })
+        
+        return conversation
+    except Exception as e:
+        raise Exception(f"Error getting conversation messages: {str(e)}")
+
+
+async def send_to_gohighlevel(user_data: Dict[str, str], thread_id: str = None) -> Dict[str, Any]:
+    """
+    Envía datos del usuario a GoHighLevel para crear/actualizar contacto.
+    
+    Args:
+        user_data: Diccionario con 'nombre', 'email', 'telefono'
+        thread_id: ID del thread para referencia
+        
+    Returns:
+        Respuesta de GoHighLevel
+    """
+    try:
+        ghl_webhook_url = os.getenv("GOHIGHLEVEL_WEBHOOK_URL")
+        
+        if not ghl_webhook_url:
+            return {"status": "warning", "message": "GoHighLevel webhook not configured"}
+        
+        payload = {
+            "firstName": user_data.get('nombre', '').split()[0] if user_data.get('nombre') else '',
+            "lastName": ' '.join(user_data.get('nombre', '').split()[1:]) if user_data.get('nombre') else '',
+            "email": user_data.get('email', ''),
+            "phone": user_data.get('telefono', ''),
+            "thread_id": thread_id,
+            "source": "esssentia-chat-assistant"
+        }
+        
+        async with aiohttp.ClientSession() as session:
+            async with session.post(ghl_webhook_url, json=payload, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                if resp.status == 200:
+                    result = await resp.json()
+                    return {"status": "success", "data": result}
+                else:
+                    error_text = await resp.text()
+                    return {"status": "error", "message": f"HTTP {resp.status}", "detail": error_text}
+    
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+async def send_conversation_report_email(
+    user_data: Dict[str, str],
+    conversation: list,
+    agent_name: str,
+    thread_id: str
+) -> Dict[str, Any]:
+    """
+    Envía reporte detallado de la conversación a hola@esssentia.com.
+    
+    Args:
+        user_data: Datos del usuario (nombre, email, telefono)
+        conversation: Lista de mensajes de la conversación
+        agent_name: Nombre del agente
+        thread_id: ID del thread
+        
+    Returns:
+        Estado del envío de email
+    """
+    try:
+        # Para esto necesitarías un servicio de email como SendGrid, Mailgun, etc.
+        # Por ahora retornamos un placeholder que puedes conectar a tu servicio
+        
+        email_service_url = os.getenv("EMAIL_SERVICE_WEBHOOK_URL")
+        
+        if not email_service_url:
+            return {"status": "warning", "message": "Email service not configured"}
+        
+        # Construir el reporte
+        conversation_text = "\n".join([
+            f"[{msg['role'].upper()}]: {msg['content']}"
+            for msg in conversation
+        ])
+        
+        payload = {
+            "to": "hola@esssentia.com",
+            "subject": f"Reporte de Conversación - {agent_name} - {user_data.get('nombre', 'Usuario')}",
+            "user_name": user_data.get('nombre', 'No especificado'),
+            "user_email": user_data.get('email', 'No especificado'),
+            "user_phone": user_data.get('telefono', 'No especificado'),
+            "agent_name": agent_name,
+            "thread_id": thread_id,
+            "conversation": conversation_text,
+            "message_count": len(conversation)
+        }
+        
+        async with aiohttp.ClientSession() as session:
+            async with session.post(email_service_url, json=payload, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                if resp.status == 200:
+                    result = await resp.json()
+                    return {"status": "success", "data": result}
+                else:
+                    error_text = await resp.text()
+                    return {"status": "error", "message": f"HTTP {resp.status}", "detail": error_text}
+    
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
 def handle_tool_call(tool_name: str, tool_input: Dict[str, Any]) -> str:
     """
     Maneja llamadas a herramientas desde el assistant.
