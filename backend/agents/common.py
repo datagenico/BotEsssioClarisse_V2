@@ -1,0 +1,138 @@
+"""
+Módulo compartido con lógica común para ambos agentes.
+Contiene funciones reutilizables: OpenAI API calls, tool handling, etc.
+"""
+
+import os
+import time
+import json
+import asyncio
+from typing import Optional, Dict, Any
+from dotenv import load_dotenv
+from openai import OpenAI
+import aiohttp
+
+# Load environment variables
+load_dotenv()
+
+# Initialize OpenAI client
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+# Global configuration
+MAKE_WEBHOOK_URL = os.getenv("MAKE_WEBHOOK_URL")
+
+
+async def wait_for_run_completion(thread_id: str, run_id: str, max_wait: int = 60) -> Any:
+    """
+    Espera a que un Run de OpenAI se complete.
+    
+    Args:
+        thread_id: ID del thread
+        run_id: ID del run
+        max_wait: Tiempo máximo de espera en segundos
+        
+    Returns:
+        El objeto run completado
+    """
+    start_time = time.time()
+    while time.time() - start_time < max_wait:
+        run = client.beta.threads.runs.retrieve(thread_id=thread_id, run_id=run_id)
+        status = run.status
+        if status == "completed":
+            return run
+        elif status == "requires_action":
+            return run
+        elif status in ["failed", "cancelled", "expired"]:
+            raise Exception(f"Run ended with status: {status}")
+        await asyncio.sleep(1)
+    raise Exception("Timeout waiting for run completion")
+
+
+async def process_message_chainlit(
+    thread_id: str,
+    assistant_id: str,
+    message: str,
+    agent_name: str,
+    config: Any
+) -> str:
+    """
+    Procesa un mensaje del usuario usando OpenAI Assistants API.
+    
+    Args:
+        thread_id: ID del thread
+        assistant_id: ID del assistant
+        message: Mensaje del usuario
+        agent_name: Nombre del agente
+        config: Configuración del agente
+        
+    Returns:
+        Respuesta del agente
+    """
+    try:
+        # Agregar mensaje al thread
+        client.beta.threads.messages.create(
+            thread_id=thread_id,
+            role="user",
+            content=message
+        )
+        
+        # Crear run
+        run = client.beta.threads.runs.create(
+            thread_id=thread_id,
+            assistant_id=assistant_id
+        )
+        
+        # Esperar a que se complete
+        completed_run = await wait_for_run_completion(thread_id, run.id)
+        
+        # Obtener mensajes
+        messages = client.beta.threads.messages.list(thread_id=thread_id)
+        
+        # Obtener última respuesta del assistant
+        for msg in messages.data:
+            if msg.role == "assistant":
+                if msg.content and len(msg.content) > 0:
+                    return msg.content[0].text
+        
+        return "No response from assistant"
+        
+    except Exception as e:
+        raise Exception(f"Error processing message: {str(e)}")
+
+
+def handle_tool_call(tool_name: str, tool_input: Dict[str, Any]) -> str:
+    """
+    Maneja llamadas a herramientas desde el assistant.
+    
+    Args:
+        tool_name: Nombre de la herramienta
+        tool_input: Input para la herramienta
+        
+    Returns:
+        Resultado de la herramienta
+    """
+    if tool_name == "send_to_make":
+        return send_to_make(tool_input)
+    else:
+        return f"Unknown tool: {tool_name}"
+
+
+def send_to_make(payload: Dict[str, Any]) -> str:
+    """
+    Envía datos a Make.com webhook.
+    
+    Args:
+        payload: Datos a enviar
+        
+    Returns:
+        Respuesta del webhook
+    """
+    if not MAKE_WEBHOOK_URL:
+        return "Make.com webhook not configured"
+    
+    try:
+        import requests
+        response = requests.post(MAKE_WEBHOOK_URL, json=payload)
+        return f"Webhook sent: {response.status_code}"
+    except Exception as e:
+        return f"Error sending webhook: {str(e)}"
