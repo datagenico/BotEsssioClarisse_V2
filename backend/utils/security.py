@@ -75,9 +75,8 @@ class SecurityValidator:
         if len(message) > SecurityValidator.MAX_MESSAGE_LENGTH:
             raise ValueError(f"Message too long (max {SecurityValidator.MAX_MESSAGE_LENGTH})")
         
-        # Permitir caracteres alphanumericos, espacios, puntuación común
-        if not re.match(r"^[\w\s\.\,\!\?\'\"-]+$", message, re.UNICODE):
-            raise ValueError("Message contains invalid characters")
+        # Permitir caracteres especiales comunes (emails, emojis, símbolos, etc.)
+        # Solo validar longitud y que no esté vacío
         
         return message
 
