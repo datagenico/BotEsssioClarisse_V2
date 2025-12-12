@@ -1,13 +1,13 @@
 # Frontend-only Dockerfile for Render
 FROM node:18-alpine
 
-WORKDIR /app/frontend
+WORKDIR /app
 
-# Copy frontend files
-COPY frontend/package*.json ./
+# Copy entire frontend folder
+COPY frontend .
+
+# Install dependencies
 RUN npm ci
-
-COPY frontend/ .
 
 # Build Next.js
 RUN npm run build
