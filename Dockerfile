@@ -7,7 +7,10 @@ WORKDIR /app
 COPY frontend .
 
 # Install dependencies
-RUN npm ci
+RUN npm install
+
+# List src to debug
+RUN ls -la src/
 
 # Build Next.js
 RUN npm run build
