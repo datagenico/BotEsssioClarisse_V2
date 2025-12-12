@@ -191,6 +191,37 @@ async def health():
         "timestamp": datetime.now().isoformat()
     }
 
+@app.get("/api/diagnostic")
+async def diagnostic():
+    """Endpoint de diagnóstico: verifica configuración de agentes"""
+    try:
+        return {
+            "status": "ok",
+            "environment": {
+                "OPENAI_API_KEY": "✓" if os.getenv("OPENAI_API_KEY") else "✗ NOT SET",
+                "ASSISTANT_ID_ESSSIO": os.getenv("ASSISTANT_ID_ESSSIO", "✗ NOT SET"),
+                "ASSISTANT_ID_CLARISSSE": os.getenv("ASSISTANT_ID_CLARISSSE", "✗ NOT SET"),
+                "MAKE_WEBHOOK_URL": "✓" if os.getenv("MAKE_WEBHOOK_URL") else "✗ NOT SET",
+            },
+            "agents": {
+                "esssio": {
+                    "name": ESSSIO_CONFIG.name,
+                    "assistant_id": ESSSIO_CONFIG.assistant_id,
+                    "has_id": bool(ESSSIO_CONFIG.assistant_id and ESSSIO_CONFIG.assistant_id != "asst_default")
+                },
+                "clarissse": {
+                    "name": CLARISSSE_CONFIG.name,
+                    "assistant_id": CLARISSSE_CONFIG.assistant_id,
+                    "has_id": bool(CLARISSSE_CONFIG.assistant_id and CLARISSSE_CONFIG.assistant_id != "asst_default")
+                }
+            }
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "error": str(e)
+        }
+
 @app.get("/api/test-webhook")
 async def test_webhook(agent: str = "esssio"):
     """
