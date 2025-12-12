@@ -92,7 +92,9 @@ async def process_message_chainlit(
         for msg in messages.data:
             if msg.role == "assistant":
                 if msg.content and len(msg.content) > 0:
-                    return msg.content[0].text
+                    # msg.content[0].text es un objeto Text, extraer el valor string
+                    text_obj = msg.content[0].text
+                    return text_obj.value if hasattr(text_obj, 'value') else str(text_obj)
         
         return "No response from assistant"
         
