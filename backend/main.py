@@ -75,7 +75,7 @@ class HealthResponse(BaseModel):
 # ============= IMPORT AGENTS Y SECURITY =============
 
 from agents.config import ESSSIO_CONFIG, CLARISSSE_CONFIG
-from agents.common import process_message_chainlit, client
+from agents.common import process_message_chainlit, client, get_initial_agent_message
 from utils import (
     create_session, 
     get_session, 
@@ -158,8 +158,9 @@ async def select_agent(request: SelectAgentRequest):
         create_session(session_id, agent, thread.id, assistant_id, config)
         logger.info(f"[API] Sesión creada: {session_id}")
         
-        # Obtener mensaje de bienvenida
-        welcome_msg = config.get_welcome_message()
+        # Obtener primer mensaje del asistente (basado en su prompt en OpenAI Platform)
+        welcome_msg = await get_initial_agent_message(thread.id, assistant_id)
+        logger.info(f"[API] Primer mensaje del asistente obtenido para {agent}")
         
         return {
             'session_id': session_id,

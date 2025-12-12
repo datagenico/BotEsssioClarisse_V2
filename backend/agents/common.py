@@ -22,6 +22,44 @@ client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 MAKE_WEBHOOK_URL = os.getenv("MAKE_WEBHOOK_URL")
 
 
+async def get_initial_agent_message(thread_id: str, assistant_id: str) -> str:
+    """
+    Obtiene el primer mensaje del asistente basado en su prompt.
+    El asistente inicia la conversación según sus instrucciones en OpenAI Platform.
+    
+    Args:
+        thread_id: ID del thread
+        assistant_id: ID del assistant
+        
+    Returns:
+        Primer mensaje del asistente
+    """
+    try:
+        # Crear un run vacío para que el asistente inicie la conversación
+        run = client.beta.threads.runs.create(
+            thread_id=thread_id,
+            assistant_id=assistant_id
+        )
+        
+        # Esperar a que se complete
+        completed_run = await wait_for_run_completion(thread_id, run.id)
+        
+        # Obtener mensajes
+        messages = client.beta.threads.messages.list(thread_id=thread_id)
+        
+        # Obtener última respuesta del assistant
+        for msg in messages.data:
+            if msg.role == "assistant":
+                if msg.content and len(msg.content) > 0:
+                    text_obj = msg.content[0].text
+                    return text_obj.value if hasattr(text_obj, 'value') else str(text_obj)
+        
+        return "Estoy listo para conversar contigo"
+        
+    except Exception as e:
+        raise Exception(f"Error getting initial agent message: {str(e)}")
+
+
 async def wait_for_run_completion(thread_id: str, run_id: str, max_wait: int = 60) -> Any:
     """
     Espera a que un Run de OpenAI se complete.
