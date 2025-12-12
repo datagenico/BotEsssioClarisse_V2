@@ -304,3 +304,74 @@ def send_to_make(payload: Dict[str, Any]) -> str:
         return f"Webhook sent: {response.status_code}"
     except Exception as e:
         return f"Error sending webhook: {str(e)}"
+
+async def extract_user_data_from_conversation(conversation: list) -> Dict[str, str]:
+    """
+    Extrae nombre, email y teléfono del historial de conversación usando GPT.
+    
+    Args:
+        conversation: Lista de mensajes de la conversación
+        
+    Returns:
+        Diccionario con 'nombre', 'email', 'telefono' extraídos
+    """
+    try:
+        # Construir el texto de la conversación
+        conversation_text = "\n".join([
+            f"[{msg['role'].upper()}]: {msg['content']}"
+            for msg in conversation
+        ])
+        
+        # Usar GPT para extraer información estructurada
+        response = client.chat.completions.create(
+            model="gpt-4o-mini",  # Modelo económico para análisis
+            messages=[
+                {
+                    "role": "system",
+                    "content": """Eres un asistente que extrae información personal de conversaciones.
+Tu tarea es encontrar y extraer:
+1. NOMBRE: El nombre completo de la persona
+2. EMAIL: La dirección de correo electrónico
+3. TELEFONO: El número de teléfono
+
+Responde ÚNICAMENTE en JSON con este formato:
+{
+    "nombre": "nombre extraído o vacio si no encontrado",
+    "email": "email extraído o vacio si no encontrado",
+    "telefono": "teléfono extraído o vacio si no encontrado"
+}
+
+Si no encuentras un campo, déjalo como string vacio ""."""
+                },
+                {
+                    "role": "user",
+                    "content": f"Extrae la información personal de esta conversación:\n\n{conversation_text}"
+                }
+            ],
+            temperature=0
+        )
+        
+        # Parsear la respuesta
+        response_text = response.choices[0].message.content.strip()
+        
+        # Si la respuesta comienza y termina con json markers, extraerla
+        if "```json" in response_text:
+            response_text = response_text.split("```json")[1].split("```")[0].strip()
+        elif "```" in response_text:
+            response_text = response_text.split("```")[1].split("```")[0].strip()
+        
+        user_data = json.loads(response_text)
+        
+        # Validar que tenemos al menos algo
+        if not any([user_data.get('nombre'), user_data.get('email'), user_data.get('telefono')]):
+            return {"nombre": "", "email": "", "telefono": ""}
+        
+        return {
+            "nombre": user_data.get('nombre', '').strip(),
+            "email": user_data.get('email', '').strip(),
+            "telefono": user_data.get('telefono', '').strip()
+        }
+        
+    except Exception as e:
+        # Si falla la extracción, retornar vacíos
+        return {"nombre": "", "email": "", "telefono": ""}

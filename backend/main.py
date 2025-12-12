@@ -97,6 +97,10 @@ class UserDataRequest(BaseModel):
             raise ValueError("Teléfono debe tener al menos 7 dígitos")
         return clean
 
+class EndConversationRequest(BaseModel):
+    """Solicitud para finalizar conversación - extrae datos automáticamente"""
+    session_id: str = Field(..., min_length=36, max_length=36)
+
 class ConversationEndResponse(BaseModel):
     """Respuesta al finalizar conversación"""
     status: str
@@ -118,7 +122,8 @@ from agents.common import (
     get_initial_agent_message,
     get_all_conversation_messages,
     send_to_gohighlevel,
-    send_conversation_report_email
+    send_conversation_report_email,
+    extract_user_data_from_conversation
 )
 from utils import (
     create_session, 
@@ -265,15 +270,14 @@ async def chat(request: MessageRequest):
         )
 
 @app.post("/api/end-conversation", response_model=ConversationEndResponse)
-async def end_conversation(request: UserDataRequest):
-    """Finaliza la conversación y envía datos a GoHighLevel + Email"""
+async def end_conversation(request: EndConversationRequest):
+    """
+    Finaliza la conversación.
+    Extrae automáticamente nombre, email y teléfono del historial.
+    Envía datos a GoHighLevel + Email
+    """
     try:
         session_id = request.session_id
-        user_data = {
-            'nombre': request.nombre,
-            'email': request.email,
-            'telefono': request.telefono
-        }
         
         # Validar session_id
         session_id = SecurityValidator.validate_session_id(session_id)
@@ -292,6 +296,20 @@ async def end_conversation(request: UserDataRequest):
         # Obtener historial de conversación
         conversation = await get_all_conversation_messages(session['thread_id'])
         logger.info(f"[API] Conversación obtenida: {len(conversation)} mensajes")
+        
+        # Extraer datos del usuario automáticamente de la conversación
+        user_data = await extract_user_data_from_conversation(conversation)
+        logger.info(f"[API] Datos extraídos - Nombre: {user_data.get('nombre')}, Email: {user_data.get('email')}, Teléfono: {user_data.get('telefono')}")
+        
+        # Verificar que tengamos al menos datos parciales
+        if not any([user_data.get('nombre'), user_data.get('email'), user_data.get('telefono')]):
+            logger.warning(f"[API] No se pudieron extraer datos del usuario de la conversación")
+            return {
+                'status': 'warning',
+                'gohighlevel_sent': False,
+                'email_sent': False,
+                'message': "No se pudieron extraer datos completos de la conversación. Por favor revisa que el agente haya recolectado correctamente nombre, email y teléfono."
+            }
         
         # Enviar datos a GoHighLevel
         ghl_result = await send_to_gohighlevel(
