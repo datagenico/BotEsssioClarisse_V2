@@ -37,16 +37,9 @@ const nextConfig = {
     ]
   },
 
-  // Redirect HTTP to HTTPS in production
-  async redirects() {
-    return process.env.NODE_ENV === 'production' ? [
-      {
-        source: '/:path*',
-        destination: 'https://:host/:path*',
-        permanent: true,
-      }
-    ] : []
-  }
+  // Production optimizations
+  compress: true,
+  swcMinify: true,
 }
 
 module.exports = nextConfig
