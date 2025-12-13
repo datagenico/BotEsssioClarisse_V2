@@ -18,4 +18,4 @@ EXPOSE 8080
 
 # Run the application with uvicorn
 # Cloud Run sets PORT environment variable to 8080
-CMD ["python", "-c", "import os, uvicorn; uvicorn.run('main:app', host='0.0.0.0', port=int(os.getenv('PORT', 8080)))"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080"]
