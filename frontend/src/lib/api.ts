@@ -4,13 +4,13 @@
  */
 
 // Detectar el URL del API automáticamente
-// En producción, usa la URL de Render del backend
+// En producción, usa la URL de Cloud Run del backend
 // En desarrollo, usa localhost
 const API_BASE = typeof window !== 'undefined' 
   ? window.location.hostname === 'localhost' 
     ? 'http://localhost:8000/api'
-    : 'https://esssentia-backend.onrender.com/api'
-  : 'https://esssentia-backend.onrender.com/api';
+    : 'https://webhook-mcp-backend-532021960097.us-central1.run.app/api'
+  : 'https://webhook-mcp-backend-532021960097.us-central1.run.app/api';
 
 // Tipos
 export interface SelectAgentRequest {
