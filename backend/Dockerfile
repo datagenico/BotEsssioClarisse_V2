@@ -13,13 +13,16 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy the current directory contents into the container at /app
 COPY . .
 
+# Copy the entrypoint script
+COPY entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
+
 # Cloud Run requires the app to listen on the port specified by the PORT environment variable
-# Default to 8080 for Cloud Run, but allow override
+# Default to 8080 for Cloud Run
 ENV PORT=8080
 
 # Expose port 8080 for Cloud Run
 EXPOSE 8080
 
-# Run the application with uvicorn (FastAPI)
-# Use the PORT environment variable
-CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8080}"]
+# Run the application using the entrypoint script
+ENTRYPOINT ["/app/entrypoint.sh"]
