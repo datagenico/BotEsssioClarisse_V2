@@ -39,7 +39,6 @@ const nextConfig = {
 
   // Production optimizations
   compress: true,
-  swcMinify: true,
 }
 
 module.exports = nextConfig
