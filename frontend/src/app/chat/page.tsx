@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { selectAgent, sendMessage } from '@/lib/api'
+import { selectAgent, sendMessage, endConversation } from '@/lib/api'
 import { useRouter } from 'next/navigation'
 
 interface Message {
@@ -44,6 +44,8 @@ function ChatContent() {
   const [connected, setConnected] = useState(false)
   const [error, setError] = useState<string>('')
   const [isInitializing, setIsInitializing] = useState(true)
+  const [isEndingConversation, setIsEndingConversation] = useState(false)
+  const [conversationEnded, setConversationEnded] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -113,6 +115,55 @@ function ChatContent() {
     }
   }, [connected, isInitializing])
 
+  // Handler para finalizar conversación automáticamente
+  const handleConversationEnd = async () => {
+    if (conversationEnded || !sessionId) {
+      console.log('[AUTO-END] Ya finalizada o sin sesión')
+      return
+    }
+    
+    try {
+      setIsEndingConversation(true)
+      setConversationEnded(true)
+      
+      console.log('[AUTO-END] Señal detectada, finalizando conversación...')
+      
+      const result = await endConversation(sessionId)
+      
+      console.log('[AUTO-END] Resultado:', result)
+      
+      if (result.make_sent) {
+        // Mostrar mensaje de éxito al usuario
+        const successMsg: Message = {
+          id: `system-${Date.now()}`,
+          type: 'agent',
+          content: '✓ Conversación finalizada. Tus datos han sido enviados exitosamente.',
+          timestamp: new Date(),
+          agent: agent,
+        }
+        setMessages(prev => [...prev, successMsg])
+      } else {
+        console.warn('[AUTO-END] Advertencia:', result.message)
+        // Mostrar advertencia al usuario
+        const warningMsg: Message = {
+          id: `system-${Date.now()}`,
+          type: 'agent',
+          content: `⚠️ ${result.message}`,
+          timestamp: new Date(),
+          agent: agent,
+        }
+        setMessages(prev => [...prev, warningMsg])
+      }
+      
+    } catch (error) {
+      console.error('[AUTO-END] Error:', error)
+      const errorMessage = error instanceof Error ? error.message : 'Error al finalizar conversación'
+      setError(errorMessage)
+    } finally {
+      setIsEndingConversation(false)
+    }
+  }
+
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault()
     
@@ -142,6 +193,19 @@ function ChatContent() {
       const response = await sendMessage(sessionId, userMessage)
       const sanitizedResponse = sanitizeMessage(response.response)
 
+      // Detectar señal de finalización
+      const FINISH_SIGNAL = '[CONVERSATION_FINISHED]'
+      const hasFinishSignal = sanitizedResponse.includes(FINISH_SIGNAL)
+      
+      // Limpiar el mensaje para el usuario (remover señal)
+      const cleanedResponse = hasFinishSignal 
+        ? sanitizedResponse.replace(FINISH_SIGNAL, '').trim()
+        : sanitizedResponse
+
+      if (hasFinishSignal) {
+        console.log('[SIGNAL] Señal de finalización detectada en mensaje del agente')
+      }
+
       const agentMsgId = `agent-${Date.now()}`
       const agentMsg: Message = {
         id: agentMsgId,
@@ -154,9 +218,9 @@ function ChatContent() {
 
       setMessages(prev => [...prev, agentMsg])
 
-      // Efecto de escritura letra por letra
+      // Efecto de escritura letra por letra (con mensaje limpio)
       let displayedText = ''
-      const chars = sanitizedResponse.split('')
+      const chars = cleanedResponse.split('')
       
       for (let i = 0; i < chars.length; i++) {
         displayedText += chars[i]
@@ -168,6 +232,14 @@ function ChatContent() {
           )
         )
         await new Promise(resolve => setTimeout(resolve, 3)) // 3ms entre caracteres
+      }
+
+      // Si se detectó la señal, disparar finalización automática después de mostrar el mensaje
+      if (hasFinishSignal) {
+        console.log('[SIGNAL] Disparando finalización automática en 2 segundos...')
+        setTimeout(() => {
+          handleConversationEnd()
+        }, 2000) // Esperar 2 segundos para que el usuario lea el mensaje
       }
     } catch (error) {
       console.error('Error al enviar mensaje:', error)
@@ -274,6 +346,16 @@ function ChatContent() {
                       <div className="w-2 h-2 rounded-full bg-[#41B3BF] animate-bounce" style={{animationDelay: '150ms'}}></div>
                       <div className="w-2 h-2 rounded-full bg-[#41B3BF] animate-bounce" style={{animationDelay: '300ms'}}></div>
                     </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Indicador de envío a Make.com */}
+              {isEndingConversation && (
+                <div className="flex justify-center my-4 animate-in fade-in duration-300">
+                  <div className="bg-[#41B3BF]/10 border border-[#41B3BF]/30 text-[#41B3BF] px-4 py-3 rounded-lg text-sm flex items-center gap-3">
+                    <div className="w-4 h-4 border-2 border-[#41B3BF] border-t-transparent rounded-full animate-spin"></div>
+                    <span className="font-medium">Enviando datos a Make.com...</span>
                   </div>
                 </div>
               )}
