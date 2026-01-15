@@ -6,15 +6,16 @@
 // Detectar el URL del API automáticamente
 // En producción, usa la URL de Cloud Run del backend
 // En desarrollo, usa localhost
-const API_BASE = typeof window !== 'undefined' 
-  ? window.location.hostname === 'localhost' 
-    ? 'http://localhost:8000/api'
-    : 'https://webhook-mcp-backend-532021960097.us-central1.run.app/api'
-  : 'https://webhook-mcp-backend-532021960097.us-central1.run.app/api';
+const API_BASE =
+  typeof window !== "undefined"
+    ? window.location.hostname === "localhost"
+      ? "http://localhost:8000/api"
+      : "https://webhook-mcp-backend-532021960097.us-central1.run.app/api"
+    : "https://webhook-mcp-backend-532021960097.us-central1.run.app/api";
 
 // Tipos
 export interface SelectAgentRequest {
-  agent: 'Esssio' | 'Clarissse';
+  agent: "Esssio" | "Clarissse";
 }
 
 export interface SelectAgentResponse {
@@ -37,13 +38,19 @@ export interface HealthResponse {
   timestamp: string;
 }
 
+export interface EndConversationResponse {
+  status: string;
+  make_sent: boolean;
+  message: string;
+}
+
 /**
  * Verifica que el backend esté disponible
  */
 export async function checkHealth(): Promise<HealthResponse> {
   const response = await fetch(`${API_BASE}/health`);
   if (!response.ok) {
-    throw new Error('Backend no disponible');
+    throw new Error("Backend no disponible");
   }
   return response.json();
 }
@@ -52,12 +59,12 @@ export async function checkHealth(): Promise<HealthResponse> {
  * Selecciona un agente y obtiene el mensaje de bienvenida
  */
 export async function selectAgent(
-  agent: 'Esssio' | 'Clarissse'
+  agent: "Esssio" | "Clarissse"
 ): Promise<SelectAgentResponse> {
   const response = await fetch(`${API_BASE}/select-agent`, {
-    method: 'POST',
+    method: "POST",
     headers: {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
     },
     body: JSON.stringify({ agent }),
   });
@@ -77,9 +84,9 @@ export async function sendMessage(
   message: string
 ): Promise<MessageResponse> {
   const response = await fetch(`${API_BASE}/chat`, {
-    method: 'POST',
+    method: "POST",
     headers: {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
     },
     body: JSON.stringify({
       session_id: sessionId,
@@ -97,6 +104,36 @@ export async function sendMessage(
       // Si no se puede parsear como JSON, usar el statusText
     }
     throw new Error(`Error al enviar mensaje: ${errorDetail}`);
+  }
+
+  return response.json();
+}
+
+/**
+ * Finaliza la conversación y envía datos a Make.com
+ */
+export async function endConversation(
+  sessionId: string
+): Promise<EndConversationResponse> {
+  const response = await fetch(`${API_BASE}/end-conversation`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      session_id: sessionId,
+    }),
+  });
+
+  if (!response.ok) {
+    let errorDetail = response.statusText;
+    try {
+      const errorData = await response.json();
+      errorDetail = errorData.detail || errorData.message || errorDetail;
+    } catch (e) {
+      // Si no se puede parsear como JSON, usar el statusText
+    }
+    throw new Error(`Error al finalizar conversación: ${errorDetail}`);
   }
 
   return response.json();
