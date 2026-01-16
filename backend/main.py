@@ -12,8 +12,9 @@ from datetime import datetime
 # Add backend directory to path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, status, Depends, Header
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional
 import uuid
@@ -139,6 +140,23 @@ from utils import (
     SecurityHeaders,
 )
 
+# ============= CONFIG =============
+
+ADMIN_API_KEY = os.getenv("ADMIN_API_KEY")
+
+def get_allowed_origins():
+    origins_env = os.getenv("ALLOWED_ORIGINS", "*")
+    origins = [o.strip() for o in origins_env.split(",") if o.strip()]
+    return ["*"] if origins == ["*"] or not origins else origins
+
+def require_admin(x_api_key: Optional[str] = Header(None)):
+    """Valida token admin para endpoints sensibles."""
+    if not ADMIN_API_KEY:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Admin API key not configured")
+    if x_api_key != ADMIN_API_KEY:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid admin token")
+    return True
+
 # ============= FASTAPI APP =============
 
 app = FastAPI(
@@ -152,7 +170,7 @@ app = FastAPI(
 # CORS middleware - Permitir cualquier origen temporalmente para debug
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=get_allowed_origins(),
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -192,7 +210,7 @@ async def health():
     }
 
 @app.get("/api/diagnostic")
-async def diagnostic():
+async def diagnostic(_admin_ok: bool = Depends(require_admin)):
     """Endpoint de diagnóstico: verifica configuración de agentes"""
     try:
         return {
@@ -223,7 +241,7 @@ async def diagnostic():
         }
 
 @app.get("/api/test-webhook")
-async def test_webhook(agent: str = "esssio"):
+async def test_webhook(agent: str = "esssio", _admin_ok: bool = Depends(require_admin)):
     """
     Endpoint de prueba: envía datos predefinidos a Make.com webhook
     Útil para verificar que la integración funciona correctamente
@@ -496,10 +514,7 @@ async def root():
 
 @app.exception_handler(ValueError)
 async def value_error_handler(request, exc):
-    return HTTPException(
-        status_code=status.HTTP_400_BAD_REQUEST,
-        detail=str(exc)
-    )
+    return JSONResponse(status_code=status.HTTP_400_BAD_REQUEST, content={"detail": str(exc)})
 
 if __name__ == "__main__":
     import uvicorn
