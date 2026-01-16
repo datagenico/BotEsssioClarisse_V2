@@ -4,10 +4,22 @@ Almacenamiento en memoria de sesiones activas
 """
 
 from typing import Dict, Any, Optional
-import uuid
+import os
+import time
 
 # Almacenamiento en memoria (en producción usar Redis o DB)
 SESSIONS: Dict[str, Dict[str, Any]] = {}
+
+# TTL configurable para sesiones (segundos)
+SESSION_TTL_SECONDS = int(os.getenv("SESSION_TTL_SECONDS", "3600"))
+
+
+def _purge_expired_sessions() -> None:
+    """Elimina sesiones expiradas para evitar fuga de memoria."""
+    now = time.time()
+    expired = [sid for sid, data in SESSIONS.items() if data.get("expires_at", now) <= now]
+    for sid in expired:
+        del SESSIONS[sid]
 
 
 def create_session(
@@ -30,13 +42,16 @@ def create_session(
     Returns:
         Datos de la sesión creada
     """
+    _purge_expired_sessions()
+
     session = {
         'session_id': session_id,
         'agent': agent,
         'thread_id': thread_id,
         'assistant_id': assistant_id,
         'config': config,
-        'created_at': __import__('time').time(),
+        'created_at': time.time(),
+        'expires_at': time.time() + SESSION_TTL_SECONDS,
     }
     SESSIONS[session_id] = session
     return session
@@ -52,7 +67,16 @@ def get_session(session_id: str) -> Optional[Dict[str, Any]]:
     Returns:
         Datos de la sesión o None si no existe
     """
-    return SESSIONS.get(session_id)
+    _purge_expired_sessions()
+    session = SESSIONS.get(session_id)
+    if not session:
+        return None
+
+    if session.get('expires_at') and session['expires_at'] <= time.time():
+        del SESSIONS[session_id]
+        return None
+
+    return session
 
 
 def delete_session(session_id: str) -> bool:
@@ -78,4 +102,5 @@ def list_sessions() -> list:
     Returns:
         Lista de IDs de sesión
     """
+    _purge_expired_sessions()
     return list(SESSIONS.keys())
