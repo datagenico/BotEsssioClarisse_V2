@@ -12,11 +12,21 @@ from dotenv import load_dotenv
 from openai import AsyncOpenAI
 import aiohttp
 
+# Locks por thread para evitar concurrencia de runs/mensajes
+THREAD_LOCKS: Dict[str, asyncio.Lock] = {}
+
 # Load environment variables
 load_dotenv()
 
 # Initialize OpenAI async client
 client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+
+def _get_thread_lock(thread_id: str) -> asyncio.Lock:
+    """Obtiene (o crea) un lock por thread para serializar runs."""
+    if thread_id not in THREAD_LOCKS:
+        THREAD_LOCKS[thread_id] = asyncio.Lock()
+    return THREAD_LOCKS[thread_id]
 
 # Global configuration
 MAKE_WEBHOOK_URL = os.getenv("MAKE_WEBHOOK_URL")
@@ -114,51 +124,54 @@ async def process_message_chainlit(
     """
     import sys
     try:
-        # Log de inicio
-        print(f"[PROCESS_MESSAGE] Iniciando para {agent_name}, thread={thread_id}, assistant={assistant_id}", file=sys.stderr)
-        sys.stderr.flush()
-        
-        # Agregar mensaje al thread
-        await client.beta.threads.messages.create(
-            thread_id=thread_id,
-            role="user",
-            content=message
-        )
-        print(f"[PROCESS_MESSAGE] Mensaje agregado al thread", file=sys.stderr)
-        sys.stderr.flush()
-        
-        # Crear run
-        run = await client.beta.threads.runs.create(
-            thread_id=thread_id,
-            assistant_id=assistant_id
-        )
-        print(f"[PROCESS_MESSAGE] Run creado: {run.id}", file=sys.stderr)
-        sys.stderr.flush()
-        
-        # Esperar a que se complete
-        completed_run = await wait_for_run_completion(thread_id, run.id)
-        print(f"[PROCESS_MESSAGE] Run completado: {completed_run.status}", file=sys.stderr)
-        sys.stderr.flush()
-        
-        # Obtener mensajes
-        messages = await client.beta.threads.messages.list(thread_id=thread_id)
-        print(f"[PROCESS_MESSAGE] Obtenidos {len(messages.data)} mensajes", file=sys.stderr)
-        sys.stderr.flush()
-        
-        # Obtener última respuesta del assistant
-        for msg in messages.data:
-            if msg.role == "assistant":
-                if msg.content and len(msg.content) > 0:
-                    # msg.content[0].text es un objeto Text, extraer el valor string
-                    text_obj = msg.content[0].text
-                    response = text_obj.value if hasattr(text_obj, 'value') else str(text_obj)
-                    print(f"[PROCESS_MESSAGE] Respuesta obtenida: {response[:100]}", file=sys.stderr)
-                    sys.stderr.flush()
-                    return response
-        
-        print(f"[PROCESS_MESSAGE] No se encontró respuesta del assistant", file=sys.stderr)
-        sys.stderr.flush()
-        return "No response from assistant"
+        # Serializar operaciones por thread para evitar "run active" 400
+        lock = _get_thread_lock(thread_id)
+        async with lock:
+            # Log de inicio
+            print(f"[PROCESS_MESSAGE] Iniciando para {agent_name}, thread={thread_id}, assistant={assistant_id}", file=sys.stderr)
+            sys.stderr.flush()
+            
+            # Agregar mensaje al thread
+            await client.beta.threads.messages.create(
+                thread_id=thread_id,
+                role="user",
+                content=message
+            )
+            print(f"[PROCESS_MESSAGE] Mensaje agregado al thread", file=sys.stderr)
+            sys.stderr.flush()
+            
+            # Crear run
+            run = await client.beta.threads.runs.create(
+                thread_id=thread_id,
+                assistant_id=assistant_id
+            )
+            print(f"[PROCESS_MESSAGE] Run creado: {run.id}", file=sys.stderr)
+            sys.stderr.flush()
+            
+            # Esperar a que se complete
+            completed_run = await wait_for_run_completion(thread_id, run.id)
+            print(f"[PROCESS_MESSAGE] Run completado: {completed_run.status}", file=sys.stderr)
+            sys.stderr.flush()
+            
+            # Obtener mensajes
+            messages = await client.beta.threads.messages.list(thread_id=thread_id)
+            print(f"[PROCESS_MESSAGE] Obtenidos {len(messages.data)} mensajes", file=sys.stderr)
+            sys.stderr.flush()
+            
+            # Obtener última respuesta del assistant
+            for msg in messages.data:
+                if msg.role == "assistant":
+                    if msg.content and len(msg.content) > 0:
+                        # msg.content[0].text es un objeto Text, extraer el valor string
+                        text_obj = msg.content[0].text
+                        response = text_obj.value if hasattr(text_obj, 'value') else str(text_obj)
+                        print(f"[PROCESS_MESSAGE] Respuesta obtenida: {response[:100]}", file=sys.stderr)
+                        sys.stderr.flush()
+                        return response
+            
+            print(f"[PROCESS_MESSAGE] No se encontró respuesta del assistant", file=sys.stderr)
+            sys.stderr.flush()
+            return "No response from assistant"
         
     except Exception as e:
         print(f"[ERROR PROCESS_MESSAGE] {str(e)}", file=sys.stderr)
