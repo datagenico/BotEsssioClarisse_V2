@@ -9,14 +9,14 @@ import json
 import asyncio
 from typing import Optional, Dict, Any
 from dotenv import load_dotenv
-from openai import OpenAI
+from openai import AsyncOpenAI
 import aiohttp
 
 # Load environment variables
 load_dotenv()
 
-# Initialize OpenAI client
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+# Initialize OpenAI async client
+client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 # Global configuration
 MAKE_WEBHOOK_URL = os.getenv("MAKE_WEBHOOK_URL")
@@ -36,7 +36,7 @@ async def get_initial_agent_message(thread_id: str, assistant_id: str) -> str:
     """
     try:
         # Crear un run vacío para que el asistente inicie la conversación
-        run = client.beta.threads.runs.create(
+        run = await client.beta.threads.runs.create(
             thread_id=thread_id,
             assistant_id=assistant_id
         )
@@ -45,7 +45,7 @@ async def get_initial_agent_message(thread_id: str, assistant_id: str) -> str:
         completed_run = await wait_for_run_completion(thread_id, run.id)
         
         # Obtener mensajes
-        messages = client.beta.threads.messages.list(thread_id=thread_id)
+        messages = await client.beta.threads.messages.list(thread_id=thread_id)
         
         # Obtener última respuesta del assistant
         for msg in messages.data:
@@ -75,7 +75,7 @@ async def wait_for_run_completion(thread_id: str, run_id: str, max_wait: int = 6
     import sys
     start_time = time.time()
     while time.time() - start_time < max_wait:
-        run = client.beta.threads.runs.retrieve(thread_id=thread_id, run_id=run_id)
+        run = await client.beta.threads.runs.retrieve(thread_id=thread_id, run_id=run_id)
         status = run.status
         if status == "completed":
             return run
@@ -119,7 +119,7 @@ async def process_message_chainlit(
         sys.stderr.flush()
         
         # Agregar mensaje al thread
-        client.beta.threads.messages.create(
+        await client.beta.threads.messages.create(
             thread_id=thread_id,
             role="user",
             content=message
@@ -128,7 +128,7 @@ async def process_message_chainlit(
         sys.stderr.flush()
         
         # Crear run
-        run = client.beta.threads.runs.create(
+        run = await client.beta.threads.runs.create(
             thread_id=thread_id,
             assistant_id=assistant_id
         )
@@ -141,7 +141,7 @@ async def process_message_chainlit(
         sys.stderr.flush()
         
         # Obtener mensajes
-        messages = client.beta.threads.messages.list(thread_id=thread_id)
+        messages = await client.beta.threads.messages.list(thread_id=thread_id)
         print(f"[PROCESS_MESSAGE] Obtenidos {len(messages.data)} mensajes", file=sys.stderr)
         sys.stderr.flush()
         
@@ -182,7 +182,7 @@ async def get_all_conversation_messages(thread_id: str) -> list:
         conversation = []
         
         # Usar paginación para obtener todos los mensajes
-        messages_list = client.beta.threads.messages.list(thread_id=thread_id, limit=100)
+        messages_list = await client.beta.threads.messages.list(thread_id=thread_id, limit=100)
         
         # Procesar primer batch
         for msg in reversed(messages_list.data):
@@ -199,7 +199,7 @@ async def get_all_conversation_messages(thread_id: str) -> list:
         # Continuar con batches siguientes si existen
         while hasattr(messages_list, 'has_more') and messages_list.has_more:
             # Obtener siguiente página
-            messages_list = client.beta.threads.messages.list(
+            messages_list = await client.beta.threads.messages.list(
                 thread_id=thread_id,
                 limit=100,
                 after=messages_list.data[-1].id
@@ -340,7 +340,7 @@ async def extract_user_data_from_conversation(conversation: list) -> Dict[str, s
         ])
         
         # Usar GPT para extraer información estructurada
-        response = client.chat.completions.create(
+        response = await client.chat.completions.create(
             model="gpt-4o-mini",  # Modelo económico para análisis
             messages=[
                 {
