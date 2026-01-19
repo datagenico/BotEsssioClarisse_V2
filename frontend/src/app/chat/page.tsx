@@ -4,6 +4,8 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { selectAgent, sendMessage, endConversation } from '@/lib/api'
 import { useRouter } from 'next/navigation'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 
 interface Message {
   id: string
@@ -332,8 +334,23 @@ function ChatContent() {
                         : 'bg-[#41B3BF]/10 border border-[#41B3BF]/30 text-[#B6F2EC] rounded-bl-none'
                     }`}
                   >
-                    <div className="text-sm leading-relaxed break-words min-h-[1.2em]">
-                      <div dangerouslySetInnerHTML={{ __html: message.content }} />
+                    <div className="text-sm leading-relaxed break-words min-h-[1.2em] markdown-container">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        components={{
+                          // Personalizamos las negritas para que coincidan con el diseño
+                          strong: ({node, ...props}) => <span className="font-bold text-[#41B3BF]" {...props} />,
+                          // Personalizamos párrafos para que no rompan el layout
+                          p: ({node, ...props}) => <p className="mb-2 last:mb-0" {...props} />,
+                          // Personalizamos listas
+                          ul: ({node, ...props}) => <ul className="list-disc ml-4 mb-2" {...props} />,
+                          ol: ({node, ...props}) => <ol className="list-decimal ml-4 mb-2" {...props} />,
+                          // Personalizamos enlaces
+                          a: ({node, ...props}) => <a className="text-[#41B3BF] hover:underline" target="_blank" rel="noopener noreferrer" {...props} />,
+                        }}
+                      >
+                        {message.content}
+                      </ReactMarkdown>
                       {message.isTyping && <span className="inline-block w-1.5 h-4 bg-[#41B3BF] ml-1 animate-pulse"></span>}
                     </div>
                     <div className={`text-xs mt-2 ${message.type === 'user' ? 'text-[#B6F2EC]/60' : 'text-[#41B3BF]/60'}`}>
