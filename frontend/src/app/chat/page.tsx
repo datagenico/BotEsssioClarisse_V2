@@ -47,7 +47,7 @@ function ChatContent() {
   const [isEndingConversation, setIsEndingConversation] = useState(false)
   const [conversationEnded, setConversationEnded] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
 
   // Inicialización
   useEffect(() => {
@@ -114,6 +114,14 @@ function ChatContent() {
       inputRef.current.focus()
     }
   }, [connected, isInitializing])
+
+  // Auto-resize textarea
+  useEffect(() => {
+    if (inputRef.current) {
+      inputRef.current.style.height = 'auto'
+      inputRef.current.style.height = Math.min(inputRef.current.scrollHeight, 150) + 'px'
+    }
+  }, [input])
 
   // Handler para finalizar conversación automáticamente
   const handleConversationEnd = async () => {
@@ -355,7 +363,7 @@ function ChatContent() {
                 <div className="flex justify-center my-4 animate-in fade-in duration-300">
                   <div className="bg-[#41B3BF]/10 border border-[#41B3BF]/30 text-[#41B3BF] px-4 py-3 rounded-lg text-sm flex items-center gap-3">
                     <div className="w-4 h-4 border-2 border-[#41B3BF] border-t-transparent rounded-full animate-spin"></div>
-                    <span className="font-medium">Enviando datos a Make.com...</span>
+                    <span className="font-medium">Enviando reporte...</span>
                   </div>
                 </div>
               )}
@@ -384,25 +392,26 @@ function ChatContent() {
           <form onSubmit={handleSendMessage} className="space-y-2">
             <div className="flex gap-3 items-end">
               <div className="flex-1">
-                <input
+                <textarea
                   ref={inputRef}
-                  type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey && !isLoading && connected) {
+                    if (e.key === 'Enter' && !e.shiftKey && !isLoading && !isEndingConversation && connected && !isInitializing) {
                       e.preventDefault()
                       handleSendMessage(e as any)
                     }
                   }}
-                  placeholder={connected ? `Mensaje para ${agent}...` : 'Conectando...'}
-                  disabled={!connected || isLoading || isInitializing}
-                  className="w-full bg-[#323232] border border-[#41B3BF]/20 rounded-xl px-4 py-3 text-white placeholder-[#58A6A6] focus:outline-none focus:border-[#41B3BF]/50 focus:ring-1 focus:ring-[#41B3BF]/30 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  placeholder={isEndingConversation ? "Finalizando..." : connected ? `Mensaje para ${agent}...` : 'Conectando...'}
+                  disabled={!connected || isLoading || isInitializing || isEndingConversation}
+                  rows={1}
+                  style={{ resize: 'none', minHeight: '48px', maxHeight: '150px' }}
+                  className="w-full bg-[#323232] border border-[#41B3BF]/20 rounded-xl px-4 py-3 text-white placeholder-[#58A6A6] focus:outline-none focus:border-[#41B3BF]/50 focus:ring-1 focus:ring-[#41B3BF]/30 transition disabled:opacity-50 disabled:cursor-not-allowed overflow-y-auto leading-relaxed"
                 />
               </div>
               <button
                 type="submit"
-                disabled={!connected || isLoading || !input.trim() || isInitializing}
+                disabled={!connected || isLoading || !input.trim() || isInitializing || isEndingConversation}
                 className="px-4 py-3 rounded-xl font-medium transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 active:scale-95 bg-gradient-to-r from-[#41B3BF] to-[#58A6A6] hover:from-[#58A6A6] hover:to-[#41B3BF] text-[#0D0D0D] shadow-lg hover:shadow-[#41B3BF]/30"
               >
                 {isLoading ? (
