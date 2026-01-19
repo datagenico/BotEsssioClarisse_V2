@@ -463,13 +463,13 @@ async def end_conversation(request: EndConversationRequest):
         user_data = await extract_user_data_from_conversation(conversation)
         logger.info(f"[API] Datos extraídos - Nombre: {user_data.get('nombre')}, Email: {user_data.get('email')}, Teléfono: {user_data.get('telefono')}")
         
-        # Verificar que tengamos al menos datos parciales
+        # Si la extracción falla, llenamos con valores por defecto para NO perder el lead
         if not any([user_data.get('nombre'), user_data.get('email'), user_data.get('telefono')]):
-            logger.warning(f"[API] No se pudieron extraer datos del usuario de la conversación")
-            return {
-                'status': 'warning',
-                'make_sent': False,
-                'message': "No se pudieron extraer datos completos de la conversación. Por favor revisa que el agente haya recolectado correctamente nombre, email y teléfono."
+            logger.warning(f"[API] Extracción fallida, enviando raw data a Make para revisión manual")
+            user_data = {
+                "nombre": "No Detectado - Revisar Chat",
+                "email": "no_detectado@revision.com",
+                "telefono": ""
             }
         
         # Enviar TODO a Make.com (una sola llamada)
