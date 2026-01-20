@@ -266,6 +266,53 @@ async def get_all_conversation_messages(thread_id: str) -> list:
         raise Exception(f"Error getting conversation messages: {str(e)}")
 
 
+async def extract_brand_evaluation(conversation: list) -> str:
+    """
+    Extrae solo la evaluación/diagnóstico de marca personal del agente.
+    Busca los mensajes del asistente que contengan el análisis de marca.
+    
+    Args:
+        conversation: Lista de mensajes de la conversación
+        
+    Returns:
+        Texto de la evaluación de marca personal
+    """
+    try:
+        # Obtener solo mensajes del asistente (son las respuestas del agente)
+        assistant_messages = [
+            msg['content'] for msg in conversation 
+            if msg['role'] == 'assistant'
+        ]
+        
+        # Buscar el mensaje más largo del asistente (usualmente es la evaluación)
+        # O buscar mensajes que contengan palabras clave de evaluación
+        evaluation_keywords = [
+            'evaluación', 'diagnóstico', 'análisis', 'marca personal',
+            'fortalezas', 'oportunidades', 'recomendaciones',
+            'brand', 'assessment', 'evaluation'
+        ]
+        
+        # Primero, buscar mensaje que contenga palabras clave
+        for msg in assistant_messages:
+            msg_lower = msg.lower()
+            if any(keyword in msg_lower for keyword in evaluation_keywords):
+                # Si el mensaje tiene más de 200 caracteres, probablemente es la evaluación
+                if len(msg) > 200:
+                    return msg
+        
+        # Si no encontramos con keywords, usar el mensaje más largo del asistente
+        if assistant_messages:
+            longest_msg = max(assistant_messages, key=len)
+            if len(longest_msg) > 200:  # Solo si es suficientemente largo
+                return longest_msg
+        
+        # Fallback: retornar todos los mensajes del asistente
+        return "\n\n---\n\n".join(assistant_messages) if assistant_messages else "No se encontró evaluación"
+        
+    except Exception as e:
+        return f"Error extrayendo evaluación: {str(e)}"
+
+
 async def send_to_make_webhook(
     user_data: Dict[str, str],
     conversation: list,
@@ -273,10 +320,10 @@ async def send_to_make_webhook(
     thread_id: str
 ) -> Dict[str, Any]:
     """
-    Envía datos del usuario y conversación a Make.com webhook.
+    Envía datos del usuario y SOLO la evaluación de marca personal a Make.com webhook.
     Make se encargará de:
     - Crear/actualizar contacto en GoHighLevel
-    - Enviar email a hola@esssentia.com
+    - Enviar email a hola@esssentia.com con la evaluación
     - Cualquier otra integración
     
     Args:
@@ -294,22 +341,17 @@ async def send_to_make_webhook(
         if not make_webhook_url:
             return {"status": "warning", "message": "Make.com webhook not configured"}
         
-        # Construir el reporte de conversación
-        conversation_text = "\n".join([
-            f"[{msg['role'].upper()}]: {msg['content']}"
-            for msg in conversation
-        ])
+        # Extraer SOLO la evaluación de marca personal
+        brand_evaluation = await extract_brand_evaluation(conversation)
         
-        # Enviar payload unificado a Make
+        # Enviar payload con solo la evaluación (no toda la conversación)
         payload = {
             "user_name": user_data.get('nombre', ''),
             "user_email": user_data.get('email', ''),
             "user_phone": user_data.get('telefono', ''),
             "agent_name": agent_name,
             "thread_id": thread_id,
-            "conversation_text": conversation_text,
-            "message_count": len(conversation),
-            "conversation_data": conversation,
+            "brand_evaluation": brand_evaluation,  # Solo la evaluación
             "timestamp": time.strftime("%Y-%m-%d %H:%M:%S")
         }
         
