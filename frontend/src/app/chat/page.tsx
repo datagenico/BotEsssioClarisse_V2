@@ -216,32 +216,76 @@ function ChatContent() {
         console.log('[SIGNAL] Señal de finalización detectada en mensaje del agente')
       }
 
-      const agentMsgId = `agent-${Date.now()}`
-      const agentMsg: Message = {
-        id: agentMsgId,
-        type: 'agent',
-        content: '',
-        timestamp: new Date(),
-        agent: agent,
-        isTyping: true,
-      }
-
-      setMessages(prev => [...prev, agentMsg])
-
-      // Efecto de escritura letra por letra (con mensaje limpio)
-      let displayedText = ''
-      const chars = cleanedResponse.split('')
+      // Separar mensaje por "---" para crear múltiples globos
+      const messageParts = cleanedResponse.split(/\n---\n/).map(part => part.trim()).filter(part => part.length > 0)
       
-      for (let i = 0; i < chars.length; i++) {
-        displayedText += chars[i]
-        setMessages(prev => 
-          prev.map(msg => 
-            msg.id === agentMsgId
-              ? { ...msg, content: displayedText, isTyping: i < chars.length - 1 }
-              : msg
+      // Si solo hay una parte, mostrar como antes
+      if (messageParts.length === 1) {
+        const agentMsgId = `agent-${Date.now()}`
+        const agentMsg: Message = {
+          id: agentMsgId,
+          type: 'agent',
+          content: '',
+          timestamp: new Date(),
+          agent: agent,
+          isTyping: true,
+        }
+
+        setMessages(prev => [...prev, agentMsg])
+
+        // Efecto de escritura letra por letra (con mensaje limpio)
+        let displayedText = ''
+        const chars = cleanedResponse.split('')
+        
+        for (let i = 0; i < chars.length; i++) {
+          displayedText += chars[i]
+          setMessages(prev => 
+            prev.map(msg => 
+              msg.id === agentMsgId
+                ? { ...msg, content: displayedText, isTyping: i < chars.length - 1 }
+                : msg
+            )
           )
-        )
-        await new Promise(resolve => setTimeout(resolve, 3)) // 3ms entre caracteres
+          await new Promise(resolve => setTimeout(resolve, 3)) // 3ms entre caracteres
+        }
+      } else {
+        // Múltiples partes: crear un globo por cada parte
+        for (let partIndex = 0; partIndex < messageParts.length; partIndex++) {
+          const part = messageParts[partIndex]
+          const agentMsgId = `agent-${Date.now()}-${partIndex}`
+          
+          const agentMsg: Message = {
+            id: agentMsgId,
+            type: 'agent',
+            content: '',
+            timestamp: new Date(),
+            agent: agent,
+            isTyping: true,
+          }
+
+          setMessages(prev => [...prev, agentMsg])
+
+          // Efecto de escritura para esta parte
+          let displayedText = ''
+          const chars = part.split('')
+          
+          for (let i = 0; i < chars.length; i++) {
+            displayedText += chars[i]
+            setMessages(prev => 
+              prev.map(msg => 
+                msg.id === agentMsgId
+                  ? { ...msg, content: displayedText, isTyping: i < chars.length - 1 }
+                  : msg
+              )
+            )
+            await new Promise(resolve => setTimeout(resolve, 3)) // 3ms entre caracteres
+          }
+
+          // Pequeña pausa entre globos
+          if (partIndex < messageParts.length - 1) {
+            await new Promise(resolve => setTimeout(resolve, 300))
+          }
+        }
       }
 
       // Si se detectó la señal, disparar finalización automática después de mostrar el mensaje
