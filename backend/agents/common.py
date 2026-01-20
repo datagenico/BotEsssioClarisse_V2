@@ -102,6 +102,34 @@ async def wait_for_run_completion(thread_id: str, run_id: str, max_wait: int = 6
     raise Exception("Timeout waiting for run completion")
 
 
+async def cancel_active_runs(thread_id: str) -> None:
+    """
+    Cancela cualquier run activo en el thread para evitar error 400.
+    
+    Args:
+        thread_id: ID del thread
+    """
+    import sys
+    try:
+        # Listar runs activos
+        runs = await client.beta.threads.runs.list(thread_id=thread_id, limit=10)
+        
+        for run in runs.data:
+            if run.status in ["queued", "in_progress", "requires_action"]:
+                print(f"[CANCEL_RUN] Cancelando run activo: {run.id} (status: {run.status})", file=sys.stderr)
+                sys.stderr.flush()
+                try:
+                    await client.beta.threads.runs.cancel(thread_id=thread_id, run_id=run.id)
+                    print(f"[CANCEL_RUN] Run {run.id} cancelado exitosamente", file=sys.stderr)
+                    sys.stderr.flush()
+                except Exception as e:
+                    print(f"[CANCEL_RUN] Error cancelando run {run.id}: {e}", file=sys.stderr)
+                    sys.stderr.flush()
+    except Exception as e:
+        print(f"[CANCEL_RUN] Error listando/cancelando runs: {e}", file=sys.stderr)
+        sys.stderr.flush()
+
+
 async def process_message_chainlit(
     thread_id: str,
     assistant_id: str,
@@ -130,6 +158,9 @@ async def process_message_chainlit(
             # Log de inicio
             print(f"[PROCESS_MESSAGE] Iniciando para {agent_name}, thread={thread_id}, assistant={assistant_id}", file=sys.stderr)
             sys.stderr.flush()
+            
+            # CRÍTICO: Cancelar cualquier run activo antes de proceder
+            await cancel_active_runs(thread_id)
             
             # Agregar mensaje al thread
             await client.beta.threads.messages.create(
