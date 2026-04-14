@@ -2,17 +2,50 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Image from 'next/image'
+import { LeadCaptureModal } from '@/components/LeadCaptureModal'
 
 export default function Home() {
   const router = useRouter()
   const [hoveredAgent, setHoveredAgent] = useState<string | null>(null)
+  const [showModal, setShowModal] = useState(true)
 
   const handleSelectAgent = (agent: string) => {
     router.push(`/chat?agent=${agent}`)
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-[#0D0D0D] via-[#1a1a1a] to-[#0D0D0D] flex flex-col p-3 md:p-4">
+    <>
+      {showModal && <LeadCaptureModal onComplete={() => setShowModal(false)} />}
+      <main className="min-h-screen bg-gradient-to-br from-[#0D0D0D] via-[#1a1a1a] to-[#0D0D0D] flex flex-col p-3 md:p-4">
+
+      {/* Partner Logos Header */}
+      <header className="w-full flex items-center justify-center gap-4 md:gap-8 py-3 md:py-4 mb-2 md:mb-4 border-b border-white/5 flex-wrap">
+        {[
+          { src: '/datagen.png', alt: 'Datagen', href: 'https://datagen.mx' },
+          { src: '/aitordarkistade.png', alt: 'Aitor Darkista de', href: 'https://aitordarkistade.com' },
+          { src: '/gplosaldemexico.png', alt: 'Glosal México', href: 'https://www.glosaldemexico.com/' },
+          { src: '/postenstudios.png', alt: 'Posten Studios', href: 'https://postenstudios.com' },
+          { src: '/esssentia.png', alt: 'Esssentia Personal Brand', href: 'https://esssentia.com' },
+        ].map(({ src, alt, href }) => (
+          <a
+            key={alt}
+            href={href}
+            title={alt}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="relative h-8 md:h-10 w-24 md:w-32 opacity-70 hover:opacity-100 transition-all duration-300 hover:scale-105 hover:drop-shadow-[0_0_8px_rgba(65,179,191,0.5)] grayscale hover:grayscale-0 cursor-pointer"
+          >
+            <Image
+              src={src}
+              alt={alt}
+              fill
+              className="object-contain"
+              sizes="(max-width: 768px) 96px, 128px"
+            />
+          </a>
+        ))}
+      </header>
       {/* Hero Section - Optimized for Mobile */}
       <div className="flex-1 flex flex-col items-center justify-center max-w-6xl mx-auto w-full">
         {/* Header - Compact on Mobile */}
@@ -226,9 +259,10 @@ export default function Home() {
           Tu marca es única. Tu camino a la claridad también.
         </p>
         <p className="text-[#B6F2EC]/50 text-xs">
-          Powered by Esssentia™
+          Powered by Datagen
         </p>
       </footer>
     </main>
+    </>
   )
 }

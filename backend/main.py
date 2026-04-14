@@ -139,6 +139,7 @@ from utils import (
     SecurityValidator,
     SecurityHeaders,
 )
+from api.routes import router as api_router
 
 # ============= CONFIG =============
 
@@ -195,6 +196,8 @@ async def add_security_headers(request, call_next):
             response.headers[header] = value
     
     return response
+
+app.include_router(api_router)
 
 print("[STARTUP] CORS configurado con restricciones", file=sys.stderr)
 sys.stderr.flush()
@@ -358,7 +361,7 @@ async def select_agent(request: SelectAgentRequest):
         assistant_id = config.assistant_id
         
         # Crear thread
-        thread = client.beta.threads.create()
+        thread = await client.beta.threads.create()
         session_id = str(uuid.uuid4())
         
         # Guardar sesión

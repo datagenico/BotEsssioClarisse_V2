@@ -4,14 +4,12 @@
  */
 
 // Detectar el URL del API automáticamente
-// En producción, usa la URL de Cloud Run del backend
-// En desarrollo, usa localhost
+// Usa NEXT_PUBLIC_API_URL si está definida (producción), si no detecta localhost
 const API_BASE =
-  typeof window !== "undefined"
-    ? window.location.hostname === "localhost"
-      ? "http://localhost:8000/api"
-      : "https://webhook-mcp-backend-532021960097.us-central1.run.app/api"
-    : "https://webhook-mcp-backend-532021960097.us-central1.run.app/api";
+  process.env.NEXT_PUBLIC_API_URL ||
+  (typeof window !== "undefined" && window.location.hostname !== "localhost"
+    ? "https://webhook-mcp-backend.onrender.com/api"
+    : "http://localhost:8000/api");
 
 // Tipos
 export interface SelectAgentRequest {
