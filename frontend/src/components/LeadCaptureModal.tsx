@@ -197,7 +197,7 @@ export function LeadCaptureModal({ onComplete }: LeadCaptureModalProps) {
                   </svg>
                 </div>
                 <h2 className="text-xl md:text-2xl font-bold text-white mb-1">
-                  Antes de comenzar
+                    Diagnostico de Marca Personal
                 </h2>
                 <p className="text-[#B6F2EC]/60 text-sm">
                   Déjanos saber quién eres para personalizar tu experiencia.
